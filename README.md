@@ -1,32 +1,41 @@
-<p align="center">
-  <strong>UNIDROID</strong><br>
-  Training general and custom robot brains through challenges.
-</p>
+<div align="center">
 
-<h1 align="center">isaac-eval</h1>
+<a href="https://unidroid.ai">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Unidroid-AI/.github/main/profile/assets/logo-horizontal-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Unidroid-AI/.github/main/profile/assets/logo-horizontal-light.svg">
+    <img alt="Unidroid" src="https://raw.githubusercontent.com/Unidroid-AI/.github/main/profile/assets/logo-horizontal-light.svg" width="320">
+  </picture>
+</a>
 
-<p align="center">
-  The Isaac Lab harness that runs a challenge submission on a Nepher EnvHub benchmark and scores it.
-</p>
+### isaac-eval: the Isaac Lab evaluation harness
 
-Covers the `task-*` campaigns: navigation, manipulation, and more. Validators read the score from `evaluation_result.json`.
+Runs a challenge submission on a benchmark and writes the score validators read.
+
+![Isaac Sim](https://img.shields.io/badge/IsaacSim-6.1-silver)
+![Isaac Lab](https://img.shields.io/badge/IsaacLab-3.0-silver)
+![License](https://img.shields.io/badge/license-BSD--3--Clause-blue)
+
+[**Website**](https://unidroid.ai) &nbsp;|&nbsp; [**Challenges**](https://unidroid.ai/challenges) &nbsp;|&nbsp; [**Docs**](https://unidroid.ai/docs) &nbsp;|&nbsp; [**Discord**](https://discord.gg/eVXezJKjzc) &nbsp;|&nbsp; [**X**](https://x.com/UnidroidAI)
+
+</div>
+
+---
+
+Covers the `task-*` campaigns (navigation, manipulation and more). The score is written to `evaluation_result.json`.
 
 ## Requirements
 
-```
-Isaac Sim 6.1
-Isaac Lab 3.0
-nepher          # downloads the Nepher EnvHub assets
-task-*          # the campaign package being evaluated
-brain-comm      # only for runtime: brain
-```
+- Isaac Sim 6.1 and Isaac Lab 3.0
+- `nepher` (downloads EnvHub assets)
+- a `task-*` campaign package
+- `brain-comm` (only for `runtime: brain`)
 
 ## Install
 
 ```bash
 pip install nepher
 nepher download <env_ids...>
-
 cd isaac-eval && pip install -e .
 cd ../<task-*> && pip install -e .
 ```
@@ -37,36 +46,46 @@ cd ../<task-*> && pip install -e .
 isaac-eval --config configs/task-franka-tabletop.yaml --viz none
 ```
 
-`python scripts/evaluate.py` is the same command. `--viz none` runs without a window. Isaac Lab 3 has no `--headless` flag.
-
-The config picks the runtime. `runtime: brain` starts one Isaac process per GPU and connects each to a brain socket under `brain.socket_dir`. `placement: paired` puts worker `i` and `brain-i.sock` on GPU `i`. `placement: split` gives the first half of the GPUs to brains. Any other runtime loads a checkpoint into the Isaac process.
-
+`python scripts/evaluate.py` is equivalent. `--viz none` runs without a window (Isaac Lab 3 has no `--headless`).
 Campaign configs live in [configs/](configs/).
+
+The config picks the runtime:
+
+| Runtime | Behavior |
+|---|---|
+| `brain` | One Isaac process per GPU, each connected to a brain socket in `brain.socket_dir` |
+| other | Loads a checkpoint into the Isaac process |
+
+With `runtime: brain`, `placement: paired` puts worker `i` and `brain-i.sock` on GPU `i`. `placement: split` gives the first half of the GPUs to brains.
 
 ### Pre-fetched bundles
 
-By default the benchmark environment comes from the Nepher cache, which downloads it from EnvHub. A validator that fetched the benchmark from Unidroid BenchHub passes the extracted bundle instead:
+By default the benchmark comes from the Nepher cache (EnvHub). To use a bundle already fetched from Unidroid BenchHub:
 
 ```bash
 isaac-eval --config configs/task-franka-tabletop-v13.yaml --viz none --bundle-dir /benchmark/franka-tabletop
 ```
 
-`ISAAC_EVAL_BUNDLE_DIR` works the same way. The bundle must hold the EnvHub `manifest.yaml`, and its `id` must match `benchmark_env_id` in the config. Nothing is downloaded and no Nepher API key is needed. A read-only mount is fine: if the folder is not named after the env id, a symlink under a temporary cache directory points to it.
+`ISAAC_EVAL_BUNDLE_DIR` does the same. The bundle needs the `manifest.yaml` whose `id` matches `benchmark_env_id`.
+Nothing is downloaded and no Nepher key is needed. Read-only mounts work.
 
-The bundle does not have to exist on EnvHub. A benchmark uploaded to BenchHub with `format: isaac-eval` in its `manifest.yaml` is the same kind of bundle (`manifest.yaml` with `id` equal to the benchmark id, `benchmark.yaml`, and the task's assets), and the validator mounts it the same way. To try one locally, `udcli bench download <id>` and pass `--bundle-dir ~/.unidroid/bench-cache/<id>/bundle`. Without a bundle directory and without a cached copy, `isaac-eval` falls back to `nepher.load_env(<benchmark_env_id>)`, which only finds environments published on EnvHub.
+A BenchHub benchmark with `format: isaac-eval` (`manifest.yaml`, `benchmark.yaml`, assets) is the same kind of bundle.
+To try one locally: `udcli bench download <id>`, then pass `--bundle-dir ~/.unidroid/bench-cache/<id>/bundle`.
+With no bundle and no cache, `isaac-eval` falls back to `nepher.load_env(<benchmark_env_id>)`, which only finds EnvHub environments.
 
 ## Results
 
 ```
 <log_dir>/
-  results.json              # per-episode records
-  summary.txt               # printed at the end of the run
-  config.yaml               # the resolved config
-  evaluation_result.json    # the score validators read
+├── results.json              per-episode records
+├── summary.txt               printed at the end of the run
+├── config.yaml               the resolved config
+└── evaluation_result.json    the score validators read
 ```
 
-A checkpoint run writes the first three files to `<log_dir>/eval_run_<timestamp>/` and `evaluation_result.json` to the working directory. `--result-path` sets another location for `evaluation_result.json` in either runtime.
+A checkpoint run writes the first three files to `<log_dir>/eval_run_<timestamp>/` and `evaluation_result.json` to
+the working directory. `--result-path` overrides where `evaluation_result.json` goes.
 
 ## License
 
-BSD-3-Clause. Copyright (c) 2026 Unidroid. See [LICENSE](LICENSE).
+[BSD-3-Clause](LICENSE). Copyright (c) 2026 Unidroid.
