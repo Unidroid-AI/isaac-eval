@@ -3,13 +3,13 @@
 # (benchmark.yaml: pack_by: background, shard_size: 16). Scores are not comparable with v12.
 # The phase bundle is hidden; this file only names it.
 
-task_name: "Nepher-FrankaTabletop-Envhub-Play-v0"
+task_name: "Unidroid-FrankaTabletop-Envhub-Play-v0"
 task_module: "franka_tabletop.tasks"
 task_type: "manipulation.multitask"
 scoring_version: "v1"
 category: "manipulation"
 runtime: brain
-benchmark_env_id: "franka-tabletop-v13"
+benchmark_env_id: "franka-tabletop-v0"
 enable_cameras: true
 
 env_config:
@@ -22,7 +22,7 @@ num_episodes: 1
 max_episode_steps: 600
 max_episode_time_s: 40.0
 
-log_dir: "logs/franka-tabletop-v13"
+log_dir: "logs/franka-tabletop-v0"
 enable_logging: false
 
 brain:
