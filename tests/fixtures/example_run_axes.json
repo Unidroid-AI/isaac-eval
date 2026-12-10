@@ -1,0 +1,725 @@
+{
+ "note": "60 episodes of an example franka-tabletop-v0 run (success, progress) with the tags franka_tabletop.axes derives from the bundle's scene files.",
+ "episodes": [
+  {
+   "job_id": "0511c437e7a20446f91fa919fa5ed225fa91b51bd09f15c6362cc02db05fdb34",
+   "task_id": "mouse_on_keyboard",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "place_on",
+    "horizon": "single",
+    "clutter": "dense",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "055780783e93639525960f5a6f9073ab18def9524ad2e3c407b8645348532d91",
+   "task_id": "recycle_cartons_vertical_crate",
+   "success": false,
+   "progress": 0,
+   "tags": {
+    "skill": "container",
+    "horizon": "multi",
+    "clutter": "medium",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "059d7a3baa89202e310be894d7a9d125e662facd4356c3045c69137212a7cc27",
+   "task_id": "stack_white_mugs",
+   "success": false,
+   "progress": 0,
+   "tags": {
+    "skill": "place_on",
+    "horizon": "single",
+    "clutter": "medium",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "12f8fbd3c90243049838efc4b0a90b1cdc468f86d6a470a0ff349fc01a498a18",
+   "task_id": "one_bottle_in_square_pail",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "container",
+    "horizon": "single",
+    "clutter": "medium",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "14992e561baa99fd241f90b21fbb376d4bc0d310cdbf81d1ce9d3c8c43661490",
+   "task_id": "marker_in_mug",
+   "success": false,
+   "progress": 0,
+   "tags": {
+    "skill": "container",
+    "horizon": "single",
+    "clutter": "dense",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "15ebc78ffe7705d1a83300da66232f5b0bf74b75f7b2465fd43ca599a1a3cdbd",
+   "task_id": "mustard_above_raisin",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "place_on",
+    "horizon": "single",
+    "clutter": "sparse",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "1ef4f47635f8192a49df8cd679085f9b0bb7fec86c0105835ae037686bff609f",
+   "task_id": "reorient_white_mugs",
+   "success": false,
+   "progress": 0.5,
+   "tags": {
+    "skill": "other",
+    "horizon": "multi",
+    "clutter": "medium",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "244948fda322a5b1ccd7b40dc0ee08414db87377ca20cc0bcb2db5c125aad7dc",
+   "task_id": "clutter_big_pumpkin",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "container",
+    "horizon": "single",
+    "clutter": "dense",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "38eed6be41f8c95165066732b0e2c4ef3a7ebf0242750c8d29072fd669374836",
+   "task_id": "fruits_onion_to_plate",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "place_on",
+    "horizon": "single",
+    "clutter": "dense",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "3ff12a8743245d1091c7ad8f483da72b5a9f5ef670a32912c2573f4c8bf8d0be",
+   "task_id": "rubiks_cube_stacking",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "place_on",
+    "horizon": "multi",
+    "clutter": "sparse",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "40eb0ff1b4b12cb6128de1486d6ce6463352ddfd571f4d9732273d04eb74b813",
+   "task_id": "fruits_onion_to_bowl",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "container",
+    "horizon": "single",
+    "clutter": "dense",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "4102cb4811848ec474ac06cc298de7d184da96bfcbd3a9459aa6197216d96aa6",
+   "task_id": "fruits_to_plate",
+   "success": false,
+   "progress": 0.2857142857142857,
+   "tags": {
+    "skill": "place_on",
+    "horizon": "many",
+    "clutter": "medium",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "4b80263b806d25aac099aabde132c0381045ed46b5d5c5c764bb9c9e34d22559",
+   "task_id": "rubiks_cube_right_of_bowl",
+   "success": false,
+   "progress": 0,
+   "tags": {
+    "skill": "other",
+    "horizon": "single",
+    "clutter": "sparse",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "4dcecf51ee9e298721565230ca78bc2d694ea269b19d824494c0eed32e460eca",
+   "task_id": "bigger_object",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "container",
+    "horizon": "single",
+    "clutter": "sparse",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "581b7ccf25b4aa81773da6070bf0609bbbab590707a72df5773069e6a26f6e6a",
+   "task_id": "black_items_in_bin",
+   "success": false,
+   "progress": 0.8,
+   "tags": {
+    "skill": "container",
+    "horizon": "many",
+    "clutter": "medium",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "66b4eb80191be08c3ae9a1c1b668e928be06f4ea522662e5d0dd9d6affa082ee",
+   "task_id": "pick_up_green_object",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "other",
+    "horizon": "single",
+    "clutter": "sparse",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "676c0be1a2f3674a24503ffd6d1a94b085bef418519c4e11d1ef064772cd4e45",
+   "task_id": "take_spatula_off_shelf",
+   "success": false,
+   "progress": 0,
+   "tags": {
+    "skill": "other",
+    "horizon": "single",
+    "clutter": "medium",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "6e5efaefc71527d59cd6707bfea8d9e7f55848bf56e035b7709c6c982b1e6cfa",
+   "task_id": "bananas_in_crate",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "container",
+    "horizon": "multi",
+    "clutter": "sparse",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "7123db52851677af43cd13c6af9dbd9cd20c27659ee897f25bca23605720fa83",
+   "task_id": "foodpacking_1bin_2can",
+   "success": false,
+   "progress": 0.5,
+   "tags": {
+    "skill": "container",
+    "horizon": "multi",
+    "clutter": "sparse",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "746d996ff644c0144a9f4cf957b63437fbff320007089a451badd0c02c6a3782",
+   "task_id": "canned_food_in_bin",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "container",
+    "horizon": "single",
+    "clutter": "dense",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "7cc27769066cac34d1a9c08ef906e87120e1d3fc992fd6e95d2d63317de1d604",
+   "task_id": "rubiks_cube_or_banana",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "container",
+    "horizon": "single",
+    "clutter": "sparse",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "82633852610f9912dfb79c64315d1c1a7b25204da506180e67d4c3573329cb75",
+   "task_id": "bowl_stacking_right_on_left",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "container",
+    "horizon": "single",
+    "clutter": "sparse",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "85d3b2fa661b14fecb461f60f4be782c5d63975622bde1c04acc0da340aeae8a",
+   "task_id": "fruits_oranges_on_plate",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "place_on",
+    "horizon": "multi",
+    "clutter": "dense",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "8b0770f823b5851de79212ed4a89fa22bb2f4f2e8374a0ae46b01da48617b208",
+   "task_id": "bananas_in_bin_three",
+   "success": false,
+   "progress": 0,
+   "tags": {
+    "skill": "container",
+    "horizon": "single",
+    "clutter": "sparse",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "8c7e6bd6739ab8aa016666a6468e9cd9060d8f6e9f01cc572746a42598c9c98f",
+   "task_id": "throw_away_apple",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "container",
+    "horizon": "single",
+    "clutter": "dense",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "929e45a8e01d79887073f5040ce8c05ef925d88f2a58c317e1f2f256543beb45",
+   "task_id": "phone_or_remote_in_bin",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "container",
+    "horizon": "single",
+    "clutter": "dense",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "93ca63cac65c9b3eacf19e3692fcb6757eacbbbf8e82395dd611d0976a6b31e3",
+   "task_id": "smartphone_in_bin",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "container",
+    "horizon": "single",
+    "clutter": "dense",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "9696815620b7893e85bb238a6bc947ef59acbdc0af1ccc0416fca450b1ec627d",
+   "task_id": "block_stacking_order_agnostic",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "place_on",
+    "horizon": "many",
+    "clutter": "sparse",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "9c42e06000b551623c1d68f4286a2954f3ecef553d53aee221df42ca58925bdd",
+   "task_id": "pick_glasses",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "other",
+    "horizon": "single",
+    "clutter": "dense",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "9cddcf0a56efab74810db8683cc76d7b4a3830e15835b4fa242019b919d41302",
+   "task_id": "rubiks_cube",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "container",
+    "horizon": "single",
+    "clutter": "sparse",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "9e932569d84203956165a57e3188503a4e251b857692224ed047be2b19cc3bff",
+   "task_id": "cooking_clear_plate_specific",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "other",
+    "horizon": "multi",
+    "clutter": "dense",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "9fa0e9dc59900d3280e10afad15a719fdde7345a04fce0cde6c7c25c14a4ce79",
+   "task_id": "bagel_on_plate",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "place_on",
+    "horizon": "multi",
+    "clutter": "sparse",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "a02c25b47adc2261145df24b33e98f19fd1084daf45890dcda6be73c482f9b73",
+   "task_id": "banana_on_plate",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "place_on",
+    "horizon": "single",
+    "clutter": "sparse",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "a051c3c794bcae3bd4b60254fdfdcde4d05ce4108b9a79b6b02c6b01fa1db9c8",
+   "task_id": "put_mugs_on_shelf",
+   "success": false,
+   "progress": 0.5,
+   "tags": {
+    "skill": "place_on",
+    "horizon": "multi",
+    "clutter": "sparse",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "a46880628e3caebeb9926a95c83408f715294f0099e1c9786c2552de25ff01ac",
+   "task_id": "reorient_all_mugs",
+   "success": false,
+   "progress": 0.25,
+   "tags": {
+    "skill": "other",
+    "horizon": "many",
+    "clutter": "sparse",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "a5418f2980009951e6adbb0f4842d42551f6ca426f3bb338fec42ea7930cf9ea",
+   "task_id": "put_two_mugs_on_shelf",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "container",
+    "horizon": "multi",
+    "clutter": "medium",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "aa9159b488f3a0bc704d881e7f81fdf56e2c3db38f56adcbf2186212185ee183",
+   "task_id": "clutter_plastic",
+   "success": false,
+   "progress": 0,
+   "tags": {
+    "skill": "container",
+    "horizon": "many",
+    "clutter": "dense",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "ad2ccad2c113a92270dd71f2b6273f13989e1a2da48318f20ca65731f94c3a43",
+   "task_id": "put_bowl_on_shelf",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "place_on",
+    "horizon": "single",
+    "clutter": "sparse",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "ad43a96de42c63f44f188982e68f02f2322e157acbf1bfac371489b32012e023",
+   "task_id": "tools_picking_drill",
+   "success": false,
+   "progress": 0,
+   "tags": {
+    "skill": "other",
+    "horizon": "single",
+    "clutter": "medium",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "ae08564fe454468cf9759d3382bedc3ae1cf3cf453b9de9ff108a12015181f39",
+   "task_id": "non_hammer_tools_in_right_bin",
+   "success": false,
+   "progress": 0,
+   "tags": {
+    "skill": "container",
+    "horizon": "multi",
+    "clutter": "sparse",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "b3a96d326098400655286d9b0452756acb79436e49bdf59d8922c2cedb799712",
+   "task_id": "throw_away_snacks",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "container",
+    "horizon": "multi",
+    "clutter": "dense",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "b6c16c039e8b7c9421231606a0819ca5374d7362640ece13cd2124cd957d93a6",
+   "task_id": "move_banana_to_bagel_plate",
+   "success": false,
+   "progress": 0,
+   "tags": {
+    "skill": "place_on",
+    "horizon": "multi",
+    "clutter": "dense",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "b7a8350291201cc6dd83a9a90994a94a6cbe9fbe9a14aaec53b291d4dc53ee3b",
+   "task_id": "block_stacking_specified_order",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "place_on",
+    "horizon": "many",
+    "clutter": "sparse",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "bb197aae57e1741d5f9759945c367f4521d030952a49a24542d96912476241bf",
+   "task_id": "recycle_cartons",
+   "success": false,
+   "progress": 0,
+   "tags": {
+    "skill": "container",
+    "horizon": "multi",
+    "clutter": "medium",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "bd6bf129ee30dccd031283882bdc75a56e081665bc53e9781aa5647a6e5b7c99",
+   "task_id": "utensils_in_mug",
+   "success": false,
+   "progress": 0,
+   "tags": {
+    "skill": "container",
+    "horizon": "multi",
+    "clutter": "dense",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "c4ab89d5c174c1d9a4eda21b42f57559b1ce5f4a3a3dac092d744acbf55dc5ff",
+   "task_id": "foodpacking_1bin_1can",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "container",
+    "horizon": "single",
+    "clutter": "sparse",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "c65b1255eadbc8eb73dcecf250d6a0456c5e9c373590a271b86d1dc174207215",
+   "task_id": "banana_then_rubiks_cube",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "place_on",
+    "horizon": "many",
+    "clutter": "sparse",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "ceb8ac6be39c67ba885f912045f35642195eb12a3d9a2364fba268227f13ddfd",
+   "task_id": "electronics_in_bin",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "container",
+    "horizon": "many",
+    "clutter": "medium",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "ced7135f15bf2e05227d7a24981f9fa0afd9736a782f59f73c8ef7fc7112b73f",
+   "task_id": "fruits_to_plate_3",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "place_on",
+    "horizon": "many",
+    "clutter": "medium",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "d0196cff4c3b4af3d7095d44bcec5c2f5c467c1384fb2909060a1448ab59313f",
+   "task_id": "foodpacking_1bin_3can",
+   "success": false,
+   "progress": 0.6666666666666666,
+   "tags": {
+    "skill": "container",
+    "horizon": "many",
+    "clutter": "medium",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "d122bbe6c21f9468343763ec750bbd6c7dee240454b1dcf940345caedfa248de",
+   "task_id": "animals_in_bin",
+   "success": false,
+   "progress": 0,
+   "tags": {
+    "skill": "container",
+    "horizon": "multi",
+    "clutter": "medium",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "d1fdcbe009367da37827ab528c9da52d217812b54a685a9eaae7bc5f662767ba",
+   "task_id": "foodpacking_1bin_3box",
+   "success": false,
+   "progress": 0,
+   "tags": {
+    "skill": "container",
+    "horizon": "many",
+    "clutter": "medium",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "d9f779171a21152e9138e1a4babb8173828f446a0292ad7a595ec31571c40ed2",
+   "task_id": "bananas_in_bin_one_more",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "container",
+    "horizon": "single",
+    "clutter": "sparse",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "de7942c7d03af5f086efbeab737d2a89251cf42086cd29778e54841bace6852e",
+   "task_id": "grab_a_bagel",
+   "success": false,
+   "progress": 0,
+   "tags": {
+    "skill": "other",
+    "horizon": "single",
+    "clutter": "dense",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "dfa6d225fdb06f88b49b0dc080f133c11c95db224caf66f324e36de295459685",
+   "task_id": "tool_organization_both",
+   "success": false,
+   "progress": 0,
+   "tags": {
+    "skill": "container",
+    "horizon": "multi",
+    "clutter": "sparse",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "e6955c2f0177b89b86c201e47d41781ebc1705927ccff95cc162041b12d1fa92",
+   "task_id": "cubes_and_blocks_in_bin",
+   "success": false,
+   "progress": 0.42857142857142855,
+   "tags": {
+    "skill": "container",
+    "horizon": "many",
+    "clutter": "sparse",
+    "scene": "home_office"
+   }
+  },
+  {
+   "job_id": "eadad78e19e802b236f57de797819e63341a7fb352c86a6e32218ba7c79c978b",
+   "task_id": "foodpacking_1bin_1box",
+   "success": false,
+   "progress": 0,
+   "tags": {
+    "skill": "container",
+    "horizon": "single",
+    "clutter": "sparse",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "ed2497b01d01218a0c04ca5fa9b57752357fc99c31594d0671907c5894253dff",
+   "task_id": "grab_a_fruit",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "other",
+    "horizon": "single",
+    "clutter": "dense",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "f7916e5f999fce57be30c64d462707139a5a60b88a449f08a2dbb41d5d487182",
+   "task_id": "butter_above_raisin",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "place_on",
+    "horizon": "single",
+    "clutter": "sparse",
+    "scene": "brown_photostudio"
+   }
+  },
+  {
+   "job_id": "fddc1a289b6d48e485921e2401563b69657e6fbb4e59b2cec222419e2bebd488",
+   "task_id": "condiments_in_bin",
+   "success": true,
+   "progress": 1,
+   "tags": {
+    "skill": "container",
+    "horizon": "many",
+    "clutter": "medium",
+    "scene": "brown_photostudio"
+   }
+  }
+ ]
+}

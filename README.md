@@ -86,6 +86,23 @@ With no bundle and no cache, `isaac-eval` falls back to `nepher.load_env(<benchm
 A checkpoint run writes the first three files to `<log_dir>/eval_run_<timestamp>/` and `evaluation_result.json` to
 the working directory. `--result-path` overrides where `evaluation_result.json` goes.
 
+### Per-axis results
+
+The score is one number. The same episodes can also be broken down by **axis** (`skill`, `horizon`, `clutter`,
+`scene`, `instruction`, `layout`): success rate, with a Wilson 95% interval, for each level of an axis. The task
+package decides which levels an episode has. `isaac-eval` looks for `<task_package>.axes:tags_for(bundle_dir, task_id,
+scene_id, variant) -> {axis: level}` (or the `module:function` in the `axes_entry` config key) and calls it once per
+(task, scene, variant). A task package without the hook, or a hook that fails, simply gives no breakdown.
+
+- Tags ride on the episode jobs but are **not** part of the job id, the seed or the score, and are not sent to workers.
+  Scores and seeds are identical with or without the hook.
+- A level needs at least `min_axis_episodes` episodes (default 10); smaller levels are pooled into `other`, and an
+  axis left with a single level is dropped.
+- Output: `results.json` carries each episode's `tags` and `report.axes`; `evaluation_result.json` carries the same
+  aggregates under `metadata.axes`; the console prints them at the end of the run. `summary.txt` does **not** include
+  them, because it is public before the private phase is revealed.
+- Only aggregates leave the run: no task, scene or seed names, no per-episode rows.
+
 ## License
 
 [BSD-3-Clause](LICENSE). Copyright (c) 2026 Unidroid.

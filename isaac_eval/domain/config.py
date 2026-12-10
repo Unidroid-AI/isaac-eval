@@ -175,6 +175,13 @@ class EvalConfig:
     benchmark_env_id: str | None = None
     """EnvHub id whose bundle contains ``benchmark.yaml``."""
 
+    axes_entry: str | None = None
+    """``module:function`` that tags each episode with axes (see ``isaac_eval.benchmark.axes``). When unset, the
+    top-level package of ``task_module`` is searched for ``<package>.axes:tags_for``."""
+
+    min_axis_episodes: int | None = None
+    """Smallest number of episodes a level needs before the report shows it. ``None`` takes the default of 10."""
+
     # -----------------------------------------------------------------------
     # Class methods
     # -----------------------------------------------------------------------
@@ -264,6 +271,13 @@ class EvalConfig:
         if self.timeout_seconds is not None and self.timeout_seconds <= 0:
             raise ValueError("timeout_seconds must be > 0 if specified")
 
+        if self.min_axis_episodes is not None and self.min_axis_episodes < 1:
+            raise ValueError("min_axis_episodes must be >= 1 if specified")
+        if self.axes_entry is not None and (
+            not isinstance(self.axes_entry, str) or not self.axes_entry.strip() or self.axes_entry.count(":") > 1
+        ):
+            raise ValueError("axes_entry must look like 'package.module:function'")
+
         if self.runtime not in ("in_process", "brain"):
             raise ValueError(f"Unsupported runtime: {self.runtime!r}. Supported: ('in_process', 'brain')")
 
@@ -319,6 +333,8 @@ class EvalConfig:
             "runtime": self.runtime,
             "brain": self.brain,
             "benchmark_env_id": self.benchmark_env_id,
+            "axes_entry": self.axes_entry,
+            "min_axis_episodes": self.min_axis_episodes,
         }
 
     # -----------------------------------------------------------------------

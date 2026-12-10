@@ -9,9 +9,12 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
-from .manifest import BenchmarkManifest, SceneRequest
+from .manifest import BenchmarkManifest, SceneRequest, TaskRequest, Variant
+
+Tagger = Callable[[TaskRequest, str, Variant], dict[str, str]]
+"""Maps one (task, scene id, variant) to its axis tags. See :mod:`isaac_eval.benchmark.axes`."""
 
 
 @dataclass(frozen=True)
@@ -29,6 +32,9 @@ class EpisodeJob:
     seed: int
     instruction: str = ""
     episode_length_s: float = 0.0
+    tags: dict[str, str] = field(default_factory=dict, compare=False, hash=False, repr=False)
+    """Axis tags for the report. Informational only: they are not part of ``job_id``, the seed or the score,
+    and they are not sent to the workers."""
 
 
 @dataclass(frozen=True)
@@ -53,10 +59,14 @@ class Shard:
         return (self.task_id, self.scene_id, self.variant)
 
 
-def expand(manifest: BenchmarkManifest, episodes: int | None = None) -> list[EpisodeJob]:
+def expand(
+    manifest: BenchmarkManifest, episodes: int | None = None, tagger: Tagger | None = None
+) -> list[EpisodeJob]:
     """Expand in a fixed order: task, scene, variant, episode.
 
     ``episodes`` is the repeat count from the eval config. Every task uses that count.
+    ``tagger`` fills ``EpisodeJob.tags``. It is called once per (task, scene, variant) and never changes
+    ``job_id``, ``seed`` or the order of the jobs.
     """
     count = 1 if episodes is None else int(episodes)
     if count < 1:
@@ -65,6 +75,7 @@ def expand(manifest: BenchmarkManifest, episodes: int | None = None) -> list[Epi
     for task in manifest.tasks:
         for scene_id, composer in _scenes(task.scenes):
             for variant in task.variants:
+                tags = dict(tagger(task, scene_id, variant)) if tagger is not None else {}
                 for index in range(count):
                     instruction_id = task.instruction or f"{task.instruction_pool}#{index}"
                     job_id = _digest(
@@ -91,6 +102,7 @@ def expand(manifest: BenchmarkManifest, episodes: int | None = None) -> list[Epi
                             episode_index=index,
                             seed=_seed(job_id, manifest.seed_salt),
                             instruction=task.instruction,
+                            tags=dict(tags),
                         )
                     )
     return jobs

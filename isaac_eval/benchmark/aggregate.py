@@ -13,6 +13,7 @@ from typing import Any
 
 from ..core.scorers import get_scorer
 from ..domain.metrics import AggregateMetrics, EpisodeMetrics
+from .axes import DEFAULT_MIN_EPISODES, aggregate_axes
 
 
 def score_records(
@@ -21,11 +22,15 @@ def score_records(
     scoring_version: str,
     max_episode_steps: int,
     max_episode_time_s: float | None = None,
+    tags_by_job: dict[str, dict[str, str]] | None = None,
+    min_axis_episodes: int | None = None,
 ) -> tuple[float, AggregateMetrics, dict[str, Any]]:
     """Score records sorted by job id.
 
     Returns the score, the aggregate counts, and the scorer report. The report
-    carries per-task speed, smoothness, and the per-episode rows.
+    carries per-task speed, smoothness, and the per-episode rows. With ``tags_by_job``
+    (job id to axis tags) it also carries ``axes``, the success per axis level, and
+    each episode row carries its ``tags``. Tags never change the score.
 
     Raises:
         ValueError: A job id appears more than once.
@@ -45,6 +50,18 @@ def score_records(
     )
     report = scorer.to_dict()
     report["episodes"] = _merge_episodes(ordered, report.get("episodes", []))
+    if tags_by_job:
+        for row in report["episodes"]:
+            tags = tags_by_job.get(row.get("job_id"))
+            if tags:
+                row["tags"] = dict(tags)
+        axes = aggregate_axes(
+            report["episodes"],
+            tags_by_job,
+            min_episodes=min_axis_episodes or DEFAULT_MIN_EPISODES,
+        )
+        if axes is not None:
+            report["axes"] = axes
     return score, metrics, report
 
 
@@ -81,6 +98,9 @@ def write_outputs(
             "weights": report.get("weights"),
         },
     }
+    if report.get("axes"):
+        # Aggregates only. Not in summary.txt, which anyone can read before the private config is revealed.
+        result["metadata"]["axes"] = report["axes"]
     (output_dir / "evaluation_result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
 
 
@@ -129,6 +149,7 @@ def _merge_episodes(records: list[dict[str, Any]], rows: list[dict[str, Any]]) -
                 "elapsed_s": record.get("elapsed_s"),
                 "completion_time_s": row.get("completion_time_s"),
                 "progress": row.get("progress"),
+                "episode_score": row.get("episode_score"),
                 "sparc": row.get("sparc"),
                 "speed": row.get("speed"),
                 "smoothness": row.get("smoothness"),

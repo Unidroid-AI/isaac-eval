@@ -26,6 +26,7 @@ from pathlib import Path
 import yaml
 
 from isaac_eval.benchmark.aggregate import score_records, write_outputs
+from isaac_eval.benchmark.axes import make_tagger, render_axes, tags_by_job
 from isaac_eval.benchmark.bundle import (
     BUNDLE_DIR_ENV,
     EXIT_CONFIG_ERROR,
@@ -79,6 +80,8 @@ def main(argv: list[str] | None = None) -> None:
         config.scoring_version,
         _step_cap(config),
         max_episode_time_s=config.max_episode_time_s,
+        tags_by_job=episode_tags(config, manifest),
+        min_axis_episodes=config.min_axis_episodes,
     )
     metadata = {
         "runtime": config.runtime,
@@ -102,6 +105,9 @@ def main(argv: list[str] | None = None) -> None:
         path.unlink()
     _write_config(output_dir, config)
     print((output_dir / "summary.txt").read_text(encoding="utf-8"), end="")
+    axes_text = render_axes(report.get("axes"))
+    if axes_text:
+        print(f"\n{axes_text}")
     print(f"\nResults saved to log directory: {output_dir}")
     print(f"  - JSON: {output_dir / 'results.json'}")
     print(f"  - Summary: {output_dir / 'summary.txt'}")
@@ -111,6 +117,16 @@ def main(argv: list[str] | None = None) -> None:
         target = Path(args.result_path)
         target.write_text((output_dir / "evaluation_result.json").read_text(encoding="utf-8"), encoding="utf-8")
         print(f"  - Result copy: {target}")
+
+
+def episode_tags(config: EvalConfig, manifest) -> dict[str, dict[str, str]]:
+    """Axis tags of every episode, by job id. Empty when tagging fails: axes never cost a score."""
+    try:
+        tagger = make_tagger(manifest, config.task_module, config.axes_entry)
+        return tags_by_job(expand(manifest, config.num_episodes, tagger=tagger))
+    except Exception as exc:  # noqa: BLE001
+        print(f"[WARN] axes: episodes are not tagged: {exc}", flush=True)
+        return {}
 
 
 def wall_summary(records: list[dict]) -> str:
