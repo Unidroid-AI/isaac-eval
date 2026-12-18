@@ -63,7 +63,7 @@ With `runtime: brain`, `placement: paired` puts worker `i` and `brain-i.sock` on
 By default the benchmark comes from the Nepher cache (EnvHub). To use a bundle already fetched from Unidroid BenchHub:
 
 ```bash
-isaac-eval --config configs/task-franka-tabletop-v13.yaml --viz none --bundle-dir /benchmark/franka-tabletop
+isaac-eval --config configs/task-franka-tabletop.yaml --viz none --bundle-dir /benchmark/franka-tabletop
 ```
 
 `ISAAC_EVAL_BUNDLE_DIR` does the same. The bundle needs the `manifest.yaml` whose `id` matches `benchmark_env_id`.
@@ -72,6 +72,16 @@ Nothing is downloaded and no Nepher key is needed. Read-only mounts work.
 A BenchHub benchmark with `format: isaac-eval` (`manifest.yaml`, `benchmark.yaml`, assets) is the same kind of bundle.
 To try one locally: `udcli bench download <id>`, then pass `--bundle-dir ~/.unidroid/bench-cache/<id>/bundle`.
 With no bundle and no cache, `isaac-eval` falls back to `nepher.load_env(<benchmark_env_id>)`, which only finds EnvHub environments.
+
+A `benchmark.yaml` row that names only `task_id` takes its scene and instruction from a file whose place the
+`schema` of `manifest.yaml` sets:
+
+| `schema` | File | Scene id |
+|---|---|---|
+| absent or `tabletop/1` | `scenes/<task_id>-<scene_id>.json` | the file's `scene_id` |
+| `tabletop/2` | `tasks/<task_id>.json` (tabletop-bench-gen) | the file's `layout`, which must equal the row's |
+
+The task package reads the same key (for `task-franka-tabletop`, `franka_tabletop.scenes.layout`).
 
 ## Results
 

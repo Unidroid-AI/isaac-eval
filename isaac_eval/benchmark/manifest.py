@@ -14,6 +14,12 @@ from typing import Any
 
 import yaml
 
+SCHEMA_SCENES = "tabletop/1"
+"""Scene files are ``scenes/<task_id>-<scene_id>.json`` and name their ``scene_id``. Used when a bundle names none."""
+SCHEMA_TASKS = "tabletop/2"
+"""Task files are ``tasks/<task_id>.json`` (tabletop-bench-gen). A task's ``layout`` is its scene id."""
+SCHEMAS = (SCHEMA_SCENES, SCHEMA_TASKS)
+
 
 @dataclass
 class Variant:
@@ -81,6 +87,8 @@ class BenchmarkManifest:
     surface and objects, in balanced shards of at most ``shard_size`` episodes."""
     bundle_dir: Path | None = None
     """Directory that holds ``benchmark.yaml`` and the scene files. Set by :func:`load_manifest`."""
+    schema: str = SCHEMA_SCENES
+    """Where the bundle keeps its scene files: the ``schema`` of ``manifest.yaml`` (see :func:`bundle_schema`)."""
 
 
 PACK_MODES = ("none", "assets", "background")
@@ -93,9 +101,41 @@ def load_manifest(path: str | Path) -> BenchmarkManifest:
     return manifest_from_dict(data, bundle_dir=path.parent)
 
 
+def bundle_schema(bundle_dir: str | Path | None) -> str:
+    """Return the ``schema`` that the bundle's ``manifest.yaml`` declares.
+
+    No bundle directory, no manifest, or a manifest without the key means ``tabletop/1``, the layout of
+    ``franka-tabletop-v0`` and ``-v1``. Keep in step with ``franka_tabletop.scenes.layout``.
+
+    Raises:
+        ValueError: The manifest names a schema this evaluator does not know.
+    """
+    if bundle_dir is None:
+        return SCHEMA_SCENES
+    path = Path(bundle_dir) / "manifest.yaml"
+    if not path.is_file():
+        return SCHEMA_SCENES
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    schema = data.get("schema") if isinstance(data, dict) else None
+    if schema is None:
+        return SCHEMA_SCENES
+    if str(schema) not in SCHEMAS:
+        raise ValueError(f"{path} declares schema {schema!r}; known: {', '.join(SCHEMAS)}")
+    return str(schema)
+
+
+def scene_file(bundle_dir: str | Path, task_id: str, scene_id: str, schema: str | None = None) -> Path:
+    """Path of the file that describes one scene under the bundle's ``schema``. The file may not exist."""
+    schema = schema or bundle_schema(bundle_dir)
+    if schema == SCHEMA_TASKS:
+        return Path(bundle_dir) / "tasks" / f"{task_id}.json"
+    return Path(bundle_dir) / "scenes" / f"{task_id}-{scene_id}.json"
+
+
 def manifest_from_dict(data: dict[str, Any], bundle_dir: str | Path | None = None) -> BenchmarkManifest:
     """Build a manifest from a parsed mapping."""
-    tasks = [_task(item, None if bundle_dir is None else Path(bundle_dir)) for item in data["tasks"]]
+    schema = bundle_schema(bundle_dir)
+    tasks = [_task(item, None if bundle_dir is None else Path(bundle_dir), schema) for item in data["tasks"]]
     manifest = BenchmarkManifest(
         version=str(data["version"]),
         shard_size=int(data["shard_size"]),
@@ -103,6 +143,7 @@ def manifest_from_dict(data: dict[str, Any], bundle_dir: str | Path | None = Non
         tasks=tasks,
         pack_by=str(data.get("pack_by", "none")),
         bundle_dir=None if bundle_dir is None else Path(bundle_dir),
+        schema=schema,
     )
     if manifest.shard_size < 1:
         raise ValueError("shard_size must be >= 1")
@@ -111,7 +152,7 @@ def manifest_from_dict(data: dict[str, Any], bundle_dir: str | Path | None = Non
     return manifest
 
 
-def _task(item: dict[str, Any], bundle_dir: Path | None) -> TaskRequest:
+def _task(item: dict[str, Any], bundle_dir: Path | None, schema: str = SCHEMA_SCENES) -> TaskRequest:
     instruction = str(item.get("instruction", ""))
     if "scene" in item:
         scene_id = str(item["scene"])
@@ -121,7 +162,10 @@ def _task(item: dict[str, Any], bundle_dir: Path | None) -> TaskRequest:
         if not instruction:
             raise ValueError(f"task {item.get('task_id')} is missing instruction")
     elif "scenes" not in item:
-        scene_id, instruction = _scene_binding(bundle_dir, str(item["task_id"]))
+        if schema == SCHEMA_TASKS:
+            scene_id, instruction = _task_binding(bundle_dir, item)
+        else:
+            scene_id, instruction = _scene_binding(bundle_dir, str(item["task_id"]))
         scenes = [SceneRequest(composer=scene_id, count=1, scene_id=scene_id)]
     else:
         scenes = []
@@ -184,6 +228,39 @@ def _scene_binding(bundle_dir: Path | None, task_id: str) -> tuple[str, str]:
     if not isinstance(instruction, str) or not instruction:
         raise ValueError(f"{matches[0].name} is missing instruction")
     return scene_id, instruction
+
+
+def _task_binding(bundle_dir: Path | None, item: dict[str, Any]) -> tuple[str, str]:
+    """Return ``(scene_id, instruction)`` from ``tasks/<task_id>.json`` of a ``tabletop/2`` bundle.
+
+    The scene id is the task's ``layout``. ``layout`` and ``background`` in the ``benchmark.yaml`` row, when
+    given, must equal the task file's.
+
+    Raises:
+        ValueError: The bundle is unknown, the task file is missing, or it disagrees with its row or omits
+            ``layout`` or ``instruction``.
+    """
+    task_id = str(item["task_id"])
+    if bundle_dir is None:
+        raise ValueError(f"task {task_id} names no scene, and the bundle directory is unknown")
+    path = bundle_dir / "tasks" / f"{task_id}.json"
+    if not path.is_file():
+        raise ValueError(f"task {task_id} needs {path}")
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError(f"{path.name} is not a JSON object")
+    if str(payload.get("task_id", task_id)) != task_id:
+        raise ValueError(f"{path.name} belongs to task {payload.get('task_id')!r}, not {task_id!r}")
+    layout = payload.get("layout")
+    instruction = payload.get("instruction")
+    if not isinstance(layout, str) or not layout:
+        raise ValueError(f"{path.name} is missing layout")
+    for key in ("layout", "background"):
+        if key in item and str(item[key]) != str(payload.get(key)):
+            raise ValueError(f"{path.name} has {key} {payload.get(key)!r}, but benchmark.yaml says {item[key]!r}")
+    if not isinstance(instruction, str) or not instruction:
+        raise ValueError(f"{path.name} is missing instruction")
+    return layout, instruction
 
 
 def _success(block: dict[str, Any] | None) -> SuccessSpec | None:
