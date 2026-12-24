@@ -48,8 +48,8 @@ def _mode(argv: list[str]) -> str:
 
 
 def _run_checkpoint() -> None:
-    """Evaluate a checkpoint. Each env-scene runs in a process that starts its own Isaac Sim."""
-    from isaaclab.app import AppLauncher
+    """Evaluate a checkpoint. Each env-scene runs in a process that starts its own simulator."""
+    from isaac_eval.utils.launch import add_launcher_args
 
     parser = argparse.ArgumentParser(
         description="Evaluate a policy checkpoint on an Isaac Lab task",
@@ -69,7 +69,7 @@ def _run_checkpoint() -> None:
         default=None,
         help="Extracted bundle to use instead of the udcli cache (or $ISAAC_EVAL_BUNDLE_DIR)",
     )
-    AppLauncher.add_app_launcher_args(parser)
+    add_launcher_args(parser)
     args_cli = parser.parse_args()
     from isaac_eval.benchmark.bundle import bundle_dir_arg, find_bundle
 

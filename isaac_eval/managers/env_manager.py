@@ -35,7 +35,17 @@ class EnvironmentManager:
             config: Evaluation configuration.
         """
         self.config = config
-    
+        self._prepared: tuple[str, str | int, Any] | None = None
+
+    def prepare_env_cfg(self, env_id: str, scene: str | int) -> Any:
+        """Build the config of a scene ahead of time. ``load_environment_for_scene`` then uses this one.
+
+        Isaac Lab 3.1 chooses the simulator from this config and fills in its device.
+        """
+        cfg = self.build_env_cfg(env_id=env_id, scene=scene)
+        self._prepared = (env_id, scene, cfg)
+        return cfg
+
     def verify_task_module_installed(self) -> None:
         """Check that the task package can be found, without importing it.
 
@@ -240,7 +250,11 @@ class EnvironmentManager:
         try:
             print(f"[INFO] Building cfg for env_id={env_id}, scene={scene}")
             env_kwargs = {}
-            cfg = self.build_env_cfg(env_id=env_id, scene=scene)
+            prepared, self._prepared = self._prepared, None
+            if prepared is not None and prepared[:2] == (env_id, scene):
+                cfg = prepared[2]
+            else:
+                cfg = self.build_env_cfg(env_id=env_id, scene=scene)
             if cfg is not None:
                 env_kwargs["cfg"] = cfg
             
