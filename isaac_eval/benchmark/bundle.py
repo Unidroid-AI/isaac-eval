@@ -3,10 +3,10 @@
 #
 # SPDX-License-Identifier: BSD-3-Clause
 
-"""Serve an extracted EnvHub bundle to ``nepher.load_env`` without network or a Nepher API key.
+"""Serve an extracted EnvHub bundle to ``nepher.load_env`` without network or an EnvHub API key.
 
 A Unidroid validator downloads the bundle through BenchHub and mounts it read-only, for example at
-``/benchmark/<benchmark_id>``. Nepher looks environments up as ``<NEPHER_CACHE_DIR>/<env_id>/manifest.yaml``,
+``/benchmark/<benchmark_id>``. The loader looks environments up as ``<NEPHER_CACHE_DIR>/<env_id>/manifest.yaml``,
 so this points ``NEPHER_CACHE_DIR`` at a directory where ``<env_id>`` is the mounted bundle. Worker
 processes inherit the variable.
 """

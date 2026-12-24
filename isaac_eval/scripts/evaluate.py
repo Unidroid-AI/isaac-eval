@@ -11,7 +11,7 @@ starts one Isaac process per GPU. Any other runtime starts Isaac in this
 process and runs the checkpoint evaluator.
 
 ``--bundle-dir`` (or ``$ISAAC_EVAL_BUNDLE_DIR``) uses an already extracted
-bundle, such as a BenchHub mount at ``/benchmark/<id>``, instead of the Nepher cache.
+bundle, such as a BenchHub mount at ``/benchmark/<id>``, instead of the EnvHub cache.
 
 The per-GPU process is ``evaluate.py --worker``. It is not a separate command.
 """
@@ -67,7 +67,7 @@ def _run_checkpoint() -> None:
         "--bundle-dir",
         type=str,
         default=None,
-        help="Extracted EnvHub bundle to use instead of the Nepher cache (or $ISAAC_EVAL_BUNDLE_DIR)",
+        help="Extracted bundle to use instead of the EnvHub cache (or $ISAAC_EVAL_BUNDLE_DIR)",
     )
     AppLauncher.add_app_launcher_args(parser)
     args_cli = parser.parse_args()

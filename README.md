@@ -60,14 +60,14 @@ With `runtime: brain`, `placement: paired` puts worker `i` and `brain-i.sock` on
 
 ### Pre-fetched bundles
 
-By default the benchmark comes from the Nepher cache (EnvHub). To use a bundle already fetched from Unidroid BenchHub:
+By default the benchmark comes from the EnvHub cache. To use a bundle already fetched from Unidroid BenchHub:
 
 ```bash
 isaac-eval --config configs/task-franka-tabletop.yaml --viz none --bundle-dir /benchmark/franka-tabletop
 ```
 
 `ISAAC_EVAL_BUNDLE_DIR` does the same. The bundle needs the `manifest.yaml` whose `id` matches `benchmark_env_id`.
-Nothing is downloaded and no Nepher key is needed. Read-only mounts work.
+Nothing is downloaded and no EnvHub key is needed. Read-only mounts work.
 
 A BenchHub benchmark with `format: isaac-eval` (`manifest.yaml`, `benchmark.yaml`, assets) is the same kind of bundle.
 To try one locally: `udcli bench download <id>`, then pass `--bundle-dir ~/.unidroid/bench-cache/<id>/bundle`.

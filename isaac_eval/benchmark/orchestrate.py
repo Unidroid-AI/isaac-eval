@@ -46,7 +46,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--config", required=True)
     parser.add_argument("--manifest", default=None, help="Override the bundle's benchmark.yaml.")
     parser.add_argument("--bundle-dir", default=None,
-                        help=f"Extracted EnvHub bundle to use instead of the Nepher cache (or ${BUNDLE_DIR_ENV}).")
+                        help=f"Extracted bundle to use instead of the EnvHub cache (or ${BUNDLE_DIR_ENV}).")
     parser.add_argument("--output-dir", default=None)
     parser.add_argument("--result-path", default=None)
     args, _unknown = parser.parse_known_args(argv)
