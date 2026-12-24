@@ -120,6 +120,7 @@ class _Run:
 
         from isaac_eval.benchmark.lockstep import run_shard
         from isaac_eval.utils.determinism import apply_determinism
+        from isaac_eval.utils.stack import describe_stack
 
         payload, shards = self.payload, group["shards"]
         print(
@@ -134,6 +135,7 @@ class _Run:
             from isaac_eval.utils.policy_loader import load_policy_from_checkpoint
 
             runtime = InProcessRuntime(load_policy_from_checkpoint(payload["policy_path"], payload["task_name"], env))
+        stack = describe_stack(cfg)
         lines: list[str] = []
         try:
             for shard_payload in shards:
@@ -147,7 +149,7 @@ class _Run:
                     open_loop_horizon=int(payload["open_loop_horizon"]),
                     max_steps=int(payload["max_steps"]),
                 )
-                lines.extend(json.dumps(record) for record in records)
+                lines.extend(json.dumps({**record, "stack": stack}) for record in records)
         finally:
             env.close()
         return lines

@@ -143,6 +143,8 @@ class IsaacLabEvaluator:
         # lets the parent process recover episode data even when close() triggers
         # a native stack overflow (e.g. IsaacLab reward_manager destructor).
         self._subprocess_output_path: str | None = None
+        self.stacks: list[dict[str, str]] = []
+        """What the episodes ran on, one entry per different stack."""
         self.env_manager = EnvironmentManager(config)
         self.episode_runner = EpisodeRunner(config)
         
@@ -337,6 +339,9 @@ class IsaacLabEvaluator:
                 os.remove(tmp_path)
                 for ep_dict in episode_dicts:
                     ep = EpisodeMetrics(**ep_dict)
+                    stack = (ep.extra or {}).pop("stack", None)
+                    if stack and stack not in self.stacks:
+                        self.stacks.append(stack)
                     ep.episode_id = episode_id
                     episode_id += 1
                     episodes.append(ep)
@@ -386,6 +391,9 @@ class IsaacLabEvaluator:
                 # stack overflow, or Isaac Sim USD stage detach / plugin unload
                 # hanging indefinitely) does not discard the collected episode data.
                 if self._subprocess_output_path:
+                    if self.stacks:
+                        for episode in episodes:
+                            episode.extra["stack"] = self.stacks[0]
                     with open(self._subprocess_output_path, "w", encoding="utf-8", errors="replace") as _f:
                         json.dump([e.to_dict() for e in episodes], _f, ensure_ascii=False)
                         _f.flush()
@@ -477,6 +485,7 @@ class IsaacLabEvaluator:
             "max_episode_time_s": self.config.max_episode_time_s,
             "total_episodes_run": num_combos * len(self.config.seeds) * self.config.num_episodes,
             "elapsed_seconds": elapsed,
+            "stack": self.stacks,
             "config": self.config.to_dict(),
         }
 

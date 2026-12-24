@@ -38,6 +38,7 @@ from isaac_eval.benchmark.manifest import load_manifest
 from isaac_eval.benchmark.packing import pack_key_for
 from isaac_eval.benchmark.scheduler import UnitFailed, group_shards, plan_slots, plan_units, run_queue
 from isaac_eval.domain.config import EvalConfig
+from isaac_eval.utils.stack import distinct_stacks
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -90,6 +91,7 @@ def main(argv: list[str] | None = None) -> None:
         "max_episode_steps": _step_cap(config),
         "max_episode_time_s": config.max_episode_time_s,
         "elapsed_seconds": time.perf_counter() - started,
+        "stack": distinct_stacks(records),
     }
     write_outputs(
         output_dir,

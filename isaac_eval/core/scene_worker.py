@@ -54,6 +54,7 @@ def run_env_scene(
 
 def _evaluate(config_dict, env_scene_combo, checkpoint_path, output_path, start_time, launcher_args) -> None:
     from ..utils.launch import simulator
+    from ..utils.stack import describe_stack
 
     args = dict(launcher_args) if launcher_args is not None else {"headless": True}
     evaluator = None
@@ -67,7 +68,8 @@ def _evaluate(config_dict, env_scene_combo, checkpoint_path, output_path, start_
         evaluator = IsaacLabEvaluator(config, checkpoint_path=checkpoint_path, subprocess_mode=True)
         return evaluator.env_manager.prepare_env_cfg(env_scene_combo["env_id"], env_scene_combo["scene"])
 
-    with simulator(make_cfg, args, cameras=bool(config_dict.get("enable_cameras"))):
+    with simulator(make_cfg, args, cameras=bool(config_dict.get("enable_cameras"))) as cfg:
+        evaluator.stacks = [describe_stack(cfg)]
         _campaign(evaluator, output_path, start_time)
 
 
