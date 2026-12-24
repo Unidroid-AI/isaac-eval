@@ -27,15 +27,15 @@ Covers the `task-*` campaigns (navigation, manipulation and more). The score is 
 ## Requirements
 
 - Isaac Sim 6.1 and Isaac Lab 3.0
-- `nepher` (downloads EnvHub assets)
+- `udcli` (downloads benchmarks from Unidroid BenchHub)
 - a `task-*` campaign package
 - `brain-comm` (only for `runtime: brain`)
 
 ## Install
 
 ```bash
-pip install nepher
-nepher download <env_ids...>
+pip install unidroid-cli
+udcli bench download <benchmark_id>
 cd isaac-eval && pip install -e .
 cd ../<task-*> && pip install -e .
 ```
@@ -60,18 +60,17 @@ With `runtime: brain`, `placement: paired` puts worker `i` and `brain-i.sock` on
 
 ### Pre-fetched bundles
 
-By default the benchmark comes from the Nepher cache (EnvHub). To use a bundle already fetched from Unidroid BenchHub:
+By default the benchmark named by `benchmark_env_id` comes from the `udcli` cache (`~/.unidroid/bench-cache`). To use a bundle in another folder:
 
 ```bash
 isaac-eval --config configs/task-franka-tabletop.yaml --viz none --bundle-dir /benchmark/franka-tabletop
 ```
 
-`ISAAC_EVAL_BUNDLE_DIR` does the same. The bundle needs the `manifest.yaml` whose `id` matches `benchmark_env_id`.
-Nothing is downloaded and no Nepher key is needed. Read-only mounts work.
+`ISAAC_EVAL_BUNDLE_DIR` does the same. The folder needs a `manifest.yaml` with an `id`. The bundle is used even when that is not `benchmark_env_id`,
+because BenchHub may list a bundle under another id. `isaac-eval` never downloads anything. Read-only mounts work.
 
 A BenchHub benchmark with `format: isaac-eval` (`manifest.yaml`, `benchmark.yaml`, assets) is the same kind of bundle.
-To try one locally: `udcli bench download <id>`, then pass `--bundle-dir ~/.unidroid/bench-cache/<id>/bundle`.
-With no bundle and no cache, `isaac-eval` falls back to `nepher.load_env(<benchmark_env_id>)`, which only finds EnvHub environments.
+To try one locally: `udcli bench download <id>`. For a bundle you are working on: `udcli bench link-local <folder>`.
 
 A `benchmark.yaml` row that names only `task_id` takes its scene and instruction from a file whose place the
 `schema` of `manifest.yaml` sets:

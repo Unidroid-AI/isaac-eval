@@ -3,7 +3,7 @@
 #
 # SPDX-License-Identifier: BSD-3-Clause
 
-"""Expand an EnvHub bundle and run one Isaac process per GPU.
+"""Expand a benchmark bundle and run one Isaac process per GPU.
 
 This process does not start Isaac Sim. ``scripts/evaluate.py`` calls it when
 the config says ``runtime: brain``.
@@ -30,8 +30,8 @@ from isaac_eval.benchmark.axes import make_tagger, render_axes, tags_by_job
 from isaac_eval.benchmark.bundle import (
     BUNDLE_DIR_ENV,
     EXIT_CONFIG_ERROR,
-    mount_bundle,
-    resolve_bundle_dir,
+    bundle_dir_arg,
+    find_bundle,
 )
 from isaac_eval.benchmark.expand import expand, make_shards
 from isaac_eval.benchmark.manifest import load_manifest
@@ -46,7 +46,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--config", required=True)
     parser.add_argument("--manifest", default=None, help="Override the bundle's benchmark.yaml.")
     parser.add_argument("--bundle-dir", default=None,
-                        help=f"Extracted EnvHub bundle to use instead of the Nepher cache (or ${BUNDLE_DIR_ENV}).")
+                        help=f"Extracted bundle to use instead of the udcli cache (or ${BUNDLE_DIR_ENV}).")
     parser.add_argument("--output-dir", default=None)
     parser.add_argument("--result-path", default=None)
     args, _unknown = parser.parse_known_args(argv)
@@ -54,17 +54,14 @@ def main(argv: list[str] | None = None) -> None:
     try:
         config = EvalConfig.from_yaml(args.config)
         config.validate()
-        bundle = resolve_bundle_dir(args.bundle_dir, config.benchmark_env_id)
-        if bundle is not None:
-            mount_bundle(bundle, config.benchmark_env_id, strict_env_id=False)
-        if args.manifest:
-            manifest_path = Path(args.manifest)
-        elif bundle is not None:
-            manifest_path = bundle / "benchmark.yaml"
-            if not manifest_path.is_file():
-                raise FileNotFoundError(f"bundle {bundle} has no benchmark.yaml")
-        else:
-            manifest_path = _manifest_from_envhub(config)
+        try:
+            bundle = find_bundle(args.bundle_dir, config.benchmark_env_id)
+        except FileNotFoundError:
+            # A manifest of its own can do without a bundle, but not with a wrong --bundle-dir.
+            if not args.manifest or bundle_dir_arg(args.bundle_dir):
+                raise
+            bundle = None
+        manifest_path = Path(args.manifest) if args.manifest else bundle.file("benchmark.yaml")
         manifest = load_manifest(manifest_path)
     except (FileNotFoundError, ValueError, TypeError, KeyError, yaml.YAMLError) as exc:
         print(f"[CONFIG ERROR] {exc}", file=sys.stderr, flush=True)
@@ -72,7 +69,7 @@ def main(argv: list[str] | None = None) -> None:
 
     output_dir = _output_dir(args.output_dir, config.log_dir)
     started = time.perf_counter()
-    records = run_workers(config, manifest, output_dir, bundle_dir=bundle)
+    records = run_workers(config, manifest, output_dir, bundle_dir=bundle and bundle.path)
     print(wall_summary(records), flush=True)
     score, metrics, report = score_records(
         records,
@@ -318,13 +315,3 @@ def _shard_payload(shard) -> dict:
             for job in shard.jobs
         ],
     }
-
-
-def _manifest_from_envhub(config: EvalConfig) -> Path:
-    from nepher import load_env
-
-    env = load_env(config.benchmark_env_id, category=config.category)
-    path = Path(env.cache_path) / "benchmark.yaml"
-    if not path.is_file():
-        raise FileNotFoundError(f"bundle {config.benchmark_env_id} has no benchmark.yaml")
-    return path

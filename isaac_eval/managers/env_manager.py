@@ -18,6 +18,7 @@ from importlib import import_module
 from typing import Any
 
 import gymnasium as gym
+from udbench import resolve
 
 from ..domain.config import EvalConfig
 from ..domain.errors import EnvironmentError
@@ -92,10 +93,9 @@ class EnvironmentManager:
             )
     
     def verify_scenes_available(self) -> None:
-        """Verify that all required scenes are available in the EnvHub environments.
+        """Verify that all required scenes are available in the benchmark bundles.
         
-        Pre-loads the environments to ensure they're fully downloaded and checks that
-        all scenes specified in the config are available.
+        Checks that every bundle is on this machine and has all scenes specified in the config.
         
         Raises:
             EnvironmentError: If any required scene is not available.
@@ -112,15 +112,8 @@ class EnvironmentManager:
         all_missing_scenes = []
         for env_id, scenes in env_scenes_map.items():
             try:
-                from nepher import load_env
-                env = load_env(env_id, category=self.config.category)
-                
-                if env.type == "preset":
-                    available_scenes = list(range(len(env.preset_scenes)))
-                    scene_list = env.preset_scenes
-                else:
-                    available_scenes = list(range(len(env.scenes)))
-                    scene_list = env.scenes
+                available_ids = resolve(env_id).manifest.scenes
+                available_scenes = list(range(len(available_ids)))
                 
                 missing_scenes = []
                 for scene in scenes:
@@ -128,14 +121,8 @@ class EnvironmentManager:
                         if scene not in available_scenes:
                             missing_scenes.append(f"Scene index {scene} (available: 0-{len(available_scenes)-1})")
                     elif isinstance(scene, str):
-                        scene_found = False
-                        for s in scene_list:
-                            if s.name.lower() == scene.lower():
-                                scene_found = True
-                                break
-                        if not scene_found:
-                            available_ids = [s.name for s in scene_list]
-                            missing_scenes.append(f"Scene ID '{scene}' (available: {available_ids})")
+                        if scene.lower() not in (name.lower() for name in available_ids):
+                            missing_scenes.append(f"Scene ID '{scene}' (available: {list(available_ids)})")
                 
                 if missing_scenes:
                     all_missing_scenes.append({

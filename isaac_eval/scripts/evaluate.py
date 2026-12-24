@@ -6,12 +6,12 @@
 
 """Evaluate a tournament submission.
 
-The config selects the path. ``runtime: brain`` loads the EnvHub bundle and
+The config selects the path. ``runtime: brain`` loads the benchmark bundle and
 starts one Isaac process per GPU. Any other runtime starts Isaac in this
 process and runs the checkpoint evaluator.
 
 ``--bundle-dir`` (or ``$ISAAC_EVAL_BUNDLE_DIR``) uses an already extracted
-bundle, such as a BenchHub mount at ``/benchmark/<id>``, instead of the Nepher cache.
+bundle, such as a BenchHub mount at ``/benchmark/<id>``, instead of the ``udcli`` cache.
 
 The per-GPU process is ``evaluate.py --worker``. It is not a separate command.
 """
@@ -67,15 +67,14 @@ def _run_checkpoint() -> None:
         "--bundle-dir",
         type=str,
         default=None,
-        help="Extracted EnvHub bundle to use instead of the Nepher cache (or $ISAAC_EVAL_BUNDLE_DIR)",
+        help="Extracted bundle to use instead of the udcli cache (or $ISAAC_EVAL_BUNDLE_DIR)",
     )
     AppLauncher.add_app_launcher_args(parser)
     args_cli = parser.parse_args()
-    from isaac_eval.benchmark.bundle import mount_bundle, resolve_bundle_dir
+    from isaac_eval.benchmark.bundle import bundle_dir_arg, find_bundle
 
-    bundle = resolve_bundle_dir(args_cli.bundle_dir)
-    if bundle is not None:
-        mount_bundle(bundle, strict_env_id=False)
+    if bundle_dir_arg(args_cli.bundle_dir):
+        find_bundle(args_cli.bundle_dir)
     # Lab 3 dropped the --enable_cameras flag. The launcher still reads the attribute.
     if _config_enables_cameras(args_cli.config):
         args_cli.enable_cameras = True
