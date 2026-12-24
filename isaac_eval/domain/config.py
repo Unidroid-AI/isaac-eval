@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-import importlib
+import importlib.util
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -359,25 +359,27 @@ class EvalConfig:
                 self.policy_path = None
 
     def _find_task_project_folder(self) -> Path | None:
-        """Walk up from ``task_module``'s file to find the task project root.
+        """Walk up from the folder of ``task_module`` to find the task project root.
 
         Matches directories named ``task-*`` (e.g. task-leatherback-lidar) or
-        ``task_*`` (e.g. task_humanoid_running).
+        ``task_*`` (e.g. task_humanoid_running). The module is located but not
+        imported, because it may need a running simulator.
         """
         if not self.task_module:
             return None
-        try:
-            module = importlib.import_module(self.task_module)
-            if hasattr(module, "__file__") and module.__file__:
-                current = Path(module.__file__).parent
-                for _ in range(10):
-                    name = current.name
-                    if name.startswith("task-") or name.startswith("task_"):
-                        return current
-                    parent = current.parent
-                    if parent == current:
-                        break
-                    current = parent
-        except ImportError:
-            pass
+        package, *parts = self.task_module.split(".")
+        spec = importlib.util.find_spec(package)
+        if spec is None:
+            return None
+        if spec.submodule_search_locations:
+            current = Path(next(iter(spec.submodule_search_locations)))
+        else:
+            current = Path(spec.origin).parent
+        for part in parts:
+            if not (current / part).is_dir():
+                break
+            current = current / part
+        for folder in (current, *current.parents)[:10]:
+            if folder.name.startswith(("task-", "task_")):
+                return folder
         return None

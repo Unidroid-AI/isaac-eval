@@ -54,7 +54,7 @@ The config picks the runtime:
 | Runtime | Behavior |
 |---|---|
 | `brain` | One Isaac process per GPU, each connected to a brain socket in `brain.socket_dir` |
-| other | Loads a checkpoint into the Isaac process |
+| other | Loads a checkpoint into the Isaac process. Each entry of `env_scenes` gets its own process, one after another |
 
 With `runtime: brain`, `placement: paired` puts worker `i` and `brain-i.sock` on GPU `i`. `placement: split` gives the first half of the GPUs to brains.
 

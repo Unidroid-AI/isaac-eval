@@ -12,7 +12,8 @@ import os
 import sys
 import tempfile
 import time
-from multiprocessing import Process
+from multiprocessing import get_context
+from multiprocessing.process import BaseProcess
 from typing import Any
 
 from ..domain.config import EvalConfig
@@ -25,7 +26,7 @@ from ..domain.errors import (
 from ..domain.metrics import AggregateMetrics, EpisodeMetrics
 from ..managers.env_manager import EnvironmentManager
 from .episode_runner import DEFAULT_MAX_EPISODE_STEPS, EpisodeRunner
-from ..utils.policy_loader import load_policy_from_checkpoint
+from .scene_worker import run_env_scene
 from .scorers import get_scorer
 
 
@@ -51,7 +52,7 @@ def _results_file_ready(path: str) -> bool:
         return False
 
 
-def _stop_worker(p: "Process") -> None:
+def _stop_worker(p: BaseProcess) -> None:
     p.terminate()
     p.join(timeout=10)
     if p.exitcode is None:
@@ -60,7 +61,7 @@ def _stop_worker(p: "Process") -> None:
         p.join(timeout=10)
 
 
-def _join_worker_with_teardown_guard(p: "Process", tmp_path: str, deadline: float | None = None) -> None:
+def _join_worker_with_teardown_guard(p: BaseProcess, tmp_path: str, deadline: float | None = None) -> None:
     """Join a worker subprocess without letting a hung teardown block forever.
 
     The worker flushes its episode results to ``tmp_path`` BEFORE calling
@@ -102,42 +103,6 @@ def _join_worker_with_teardown_guard(p: "Process", tmp_path: str, deadline: floa
             return
 
 
-def _run_env_scene_worker(
-    config_dict: dict,
-    env_scene_combo: dict,
-    checkpoint_path: str | None,
-    output_path: str,
-    start_time: float,
-) -> None:
-    """Subprocess worker to evaluate a single env-scene combination.
-
-    Args:
-        config_dict: Configuration dictionary.
-        env_scene_combo: Environment-scene combination to evaluate.
-        checkpoint_path: Optional path to policy checkpoint.
-        output_path: Path to save episode results as JSON.
-        start_time: Parent's start time, so ``timeout_seconds`` covers the whole campaign.
-    """
-    # Import here to avoid circular imports and ensure proper initialization in subprocess
-    from ..domain.config import EvalConfig
-    from .evaluator import IsaacLabEvaluator
-
-    config_dict = dict(config_dict)
-    config_dict["env_scenes"] = [env_scene_combo]
-    cfg = EvalConfig(**config_dict)
-    evaluator = IsaacLabEvaluator(cfg, checkpoint_path=checkpoint_path, subprocess_mode=True)
-    evaluator.start_time = start_time
-    # Tell the evaluator to persist results before env.close() so that a native
-    # crash inside close() (e.g. IsaacLab reward_manager destructor stack overflow)
-    # does not discard the episode data.
-    evaluator._subprocess_output_path = output_path
-    episodes = evaluator.run_campaign(policy=None)
-    # Fallback write: if close() completed cleanly the file was already written
-    # inside _run_campaign; overwrite with the return value to stay consistent.
-    with open(output_path, "w", encoding="utf-8", errors="replace") as f:
-        json.dump([e.to_dict() for e in episodes], f, ensure_ascii=False)
-
-
 class IsaacLabEvaluator:
     """Evaluator for Isaac Lab tasks of any type: navigation, manipulation, and more.
 
@@ -149,13 +114,21 @@ class IsaacLabEvaluator:
     - Deterministic execution
     """
     
-    def __init__(self, config: EvalConfig, checkpoint_path: str | None = None, subprocess_mode: bool = False):
+    def __init__(
+        self,
+        config: EvalConfig,
+        checkpoint_path: str | None = None,
+        subprocess_mode: bool = False,
+        launcher_args: dict[str, Any] | None = None,
+    ):
         """Initialize evaluator.
         
         Args:
             config: Evaluation configuration.
             checkpoint_path: Optional path to policy checkpoint (will be loaded lazily).
-            subprocess_mode: If True, do not spawn further subprocesses (used by worker).
+            subprocess_mode: If True, do not spawn further subprocesses (used by worker). Isaac Sim must be running.
+            launcher_args: ``AppLauncher`` arguments of the worker processes. Each one starts its own Isaac Sim,
+                so the calling process needs none.
         """
         config.validate()
         self.config = config
@@ -164,6 +137,7 @@ class IsaacLabEvaluator:
         self.checkpoint_path = checkpoint_path
         self._policy = None  # Will be loaded lazily
         self.subprocess_mode = subprocess_mode
+        self.launcher_args = launcher_args
         # When running as a subprocess worker, set to the output file path so
         # that _run_campaign writes results before calling env.close().  This
         # lets the parent process recover episode data even when close() triggers
@@ -172,6 +146,10 @@ class IsaacLabEvaluator:
         self.env_manager = EnvironmentManager(config)
         self.episode_runner = EpisodeRunner(config)
         
+        if not subprocess_mode:
+            # Task packages may need a running simulator to import. The workers import and check them.
+            self.env_manager.verify_task_module_installed()
+            return
         try:
             self.env_manager.import_task_module()
             self.env_manager.verify_environment_registered()
@@ -280,6 +258,9 @@ class IsaacLabEvaluator:
         if self.checkpoint_path is None:
             return None
         
+        # Imports Isaac Lab, which the parent process never does.
+        from ..utils.policy_loader import load_policy_from_checkpoint
+
         self._policy = load_policy_from_checkpoint(
             self.checkpoint_path,
             self.config.task_name,
@@ -307,9 +288,10 @@ class IsaacLabEvaluator:
         episode_id = 0
         env_scene_combos = self.config.env_scenes
 
-        # Run each env/scene in a dedicated subprocess so that a native crash
-        # inside env.close() (e.g. IsaacLab destructor stack overflow) does not
-        # kill the parent process and lose the collected episode data.
+        # Run each env/scene in a dedicated subprocess with its own Isaac Sim, so
+        # that a native crash inside env.close() (e.g. IsaacLab destructor stack
+        # overflow) does not kill the parent process and lose the collected
+        # episode data. Spawned, because a forked child cannot use CUDA.
         # Scenes run one at a time: concurrent Isaac processes share the GPU.
         if not self.subprocess_mode:
             start_time = self.start_time or time.time()
@@ -319,14 +301,20 @@ class IsaacLabEvaluator:
                 tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".json")
                 tmp_path = tmp.name
                 tmp.close()
-                p = Process(
-                    target=_run_env_scene_worker,
-                    args=(self.config.to_dict(), combo, self.checkpoint_path, tmp_path, start_time),
+                p = get_context("spawn").Process(
+                    target=run_env_scene,
+                    args=(
+                        self.config.to_dict(), combo, self.checkpoint_path, tmp_path, start_time, self.launcher_args
+                    ),
                 )
                 p.start()
                 try:
                     _join_worker_with_teardown_guard(p, tmp_path, deadline)
                 except EvaluationTimeoutError:
+                    os.remove(tmp_path)
+                    raise
+                except KeyboardInterrupt:
+                    _stop_worker(p)
                     os.remove(tmp_path)
                     raise
                 if p.exitcode != 0 and not _results_file_ready(tmp_path):

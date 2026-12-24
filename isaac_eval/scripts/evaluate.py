@@ -7,8 +7,8 @@
 """Evaluate a tournament submission.
 
 The config selects the path. ``runtime: brain`` loads the benchmark bundle and
-starts one Isaac process per GPU. Any other runtime starts Isaac in this
-process and runs the checkpoint evaluator.
+starts one Isaac process per GPU. Any other runtime runs the checkpoint
+evaluator, which starts one Isaac process per env-scene, one at a time.
 
 ``--bundle-dir`` (or ``$ISAAC_EVAL_BUNDLE_DIR``) uses an already extracted
 bundle, such as a BenchHub mount at ``/benchmark/<id>``, instead of the ``udcli`` cache.
@@ -48,7 +48,7 @@ def _mode(argv: list[str]) -> str:
 
 
 def _run_checkpoint() -> None:
-    """Start Isaac Sim and evaluate an in-process checkpoint."""
+    """Evaluate a checkpoint. Each env-scene runs in a process that starts its own Isaac Sim."""
     from isaaclab.app import AppLauncher
 
     parser = argparse.ArgumentParser(
@@ -75,12 +75,6 @@ def _run_checkpoint() -> None:
 
     if bundle_dir_arg(args_cli.bundle_dir):
         find_bundle(args_cli.bundle_dir)
-    # Lab 3 dropped the --enable_cameras flag. The launcher still reads the attribute.
-    if _config_enables_cameras(args_cli.config):
-        args_cli.enable_cameras = True
-
-    app_launcher = AppLauncher(args_cli)
-    simulation_app = app_launcher.app
 
     from isaac_eval import EvalConfig, EvaluationReporter, IsaacLabEvaluator
 
@@ -96,22 +90,6 @@ def _run_checkpoint() -> None:
         print(f"\n[ERROR] Evaluation failed: {exc}", file=sys.stderr)
         traceback.print_exc()
         sys.exit(1)
-    finally:
-        simulation_app.close()
-
-
-def _config_enables_cameras(config_path: str | None) -> bool:
-    """Return whether the eval YAML sets ``enable_cameras: true``."""
-    if not config_path:
-        return False
-    path = Path(config_path)
-    if not path.is_file():
-        return False
-    try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8", errors="replace")) or {}
-    except Exception:
-        return False
-    return bool(data.get("enable_cameras"))
 
 
 def _checkpoint_main(args_cli, eval_config_cls, reporter_cls, evaluator_cls):
@@ -136,7 +114,7 @@ def _checkpoint_main(args_cli, eval_config_cls, reporter_cls, evaluator_cls):
     original_log_dir = config.log_dir
     config.log_dir = str(run_dir)
 
-    evaluator = evaluator_cls(config, checkpoint_path=config.policy_path)
+    evaluator = evaluator_cls(config, checkpoint_path=config.policy_path, launcher_args=vars(args_cli))
 
     if config.policy_path:
         print(f"[INFO] Policy checkpoint specified: {config.policy_path}")

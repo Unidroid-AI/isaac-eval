@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import difflib
 import importlib
+import importlib.util
 import inspect
 from importlib import import_module
 from typing import Any
@@ -35,6 +36,25 @@ class EnvironmentManager:
         """
         self.config = config
     
+    def verify_task_module_installed(self) -> None:
+        """Check that the task package can be found, without importing it.
+
+        Raises:
+            EnvironmentError: ``task_module`` is not set, or its package is not installed.
+        """
+        task_module = self.config.task_module
+        if task_module and importlib.util.find_spec(task_module.partition(".")[0]) is not None:
+            return
+        reason = f"task module '{task_module}' is not installed" if task_module else "task_module is not set"
+        raise EnvironmentError(
+            f"Cannot evaluate '{self.config.task_name}': {reason}.",
+            details={
+                "task_name": self.config.task_name,
+                "task_module": task_module,
+                "error_type": "ModuleNotFoundError" if task_module else "MissingConfig",
+            },
+        )
+
     def import_task_module(self) -> None:
         """Import the task module to ensure environment registration.
         
