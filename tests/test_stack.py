@@ -36,6 +36,8 @@ def test_a_benchmark_asks_the_physics_engine_to_repeat_itself():
 
     lab31 = SimpleNamespace(sim=SimpleNamespace(physics=SimpleNamespace(deterministic=False)))
     assert repeatable_physics(lab31).sim.physics.deterministic is True
+    lab31.sim.physics.deterministic, lab31.exact_repeats = False, False
+    assert repeatable_physics(lab31).sim.physics.deterministic is False
     for other in (SimpleNamespace(), SimpleNamespace(sim=SimpleNamespace(physics=None)), SimpleNamespace(sim=SimpleNamespace(physics=SimpleNamespace()))):
         assert repeatable_physics(other) is other  # Isaac Lab 3.0 has no such switch
         assert not hasattr(getattr(getattr(other, "sim", None), "physics", None), "deterministic")
