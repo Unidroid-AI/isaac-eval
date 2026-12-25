@@ -66,6 +66,14 @@ def test_an_env_without_tasks_is_left_alone():
     assert all("task_id" not in episode.extra for episode in run(TwoTasks([])))
 
 
+def test_an_env_rests_once_its_episode_is_over():
+    env = TwoTasks([])
+    rested = []
+    env.rest = lambda ids: rested.append((env.steps, list(ids)))
+    run(env)
+    assert rested == [(2, [0]), (3, [1])]
+
+
 def test_a_wrong_number_of_names_is_an_error():
     env = TwoTasks(["a"])
     env.episode_task_ids = lambda: env.names

@@ -359,6 +359,13 @@ class EpisodeRunner:
             raise ValueError(f"episode_task_ids() returned {len(names)} names for {count} envs")
         return names
 
+    @staticmethod
+    def _rest(env: gym.Env, finished: list[int]) -> None:
+        """Tell an env that offers ``rest(env_ids)`` that nobody reads the further episodes of ``finished``."""
+        rest = getattr(env, "rest", None)
+        if finished and callable(rest):
+            rest(finished)
+
     def _detect_num_envs(self, env: gym.Env, obs: Any) -> int:
         """Detect number of environments (for vectorized envs).
         
@@ -496,6 +503,7 @@ class EpisodeRunner:
         Returns:
             Whether all environments are done.
         """
+        finished = []
         for env_idx in range(num_envs):
             if not done_per_env[env_idx]:
                 steps_per_env[env_idx] = steps
@@ -514,7 +522,9 @@ class EpisodeRunner:
 
                 if steps >= max_steps and not success_per_env[env_idx]:
                     timeout_per_env[env_idx] = True
-        
+                if done_per_env[env_idx]:
+                    finished.append(env_idx)
+        self._rest(env, finished)
         return all(done_per_env)
     
     def _update_single_state(
