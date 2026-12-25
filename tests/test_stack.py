@@ -27,3 +27,15 @@ def test_a_task_without_run_info_is_described_too():
 def test_unlike_gpus_are_all_listed():
     a, b = {"gpu": "A"}, {"gpu": "B"}
     assert distinct_stacks([{"stack": a}, {"stack": dict(a)}, {}, {"stack": b}]) == [a, b]
+
+
+def test_a_benchmark_asks_the_physics_engine_to_repeat_itself():
+    from types import SimpleNamespace
+
+    from isaac_eval.utils.determinism import repeatable_physics
+
+    lab31 = SimpleNamespace(sim=SimpleNamespace(physics=SimpleNamespace(deterministic=False)))
+    assert repeatable_physics(lab31).sim.physics.deterministic is True
+    for other in (SimpleNamespace(), SimpleNamespace(sim=SimpleNamespace(physics=None)), SimpleNamespace(sim=SimpleNamespace(physics=SimpleNamespace()))):
+        assert repeatable_physics(other) is other  # Isaac Lab 3.0 has no such switch
+        assert not hasattr(getattr(getattr(other, "sim", None), "physics", None), "deterministic")

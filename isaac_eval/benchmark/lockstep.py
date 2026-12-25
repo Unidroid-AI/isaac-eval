@@ -149,6 +149,8 @@ def run_shard(
     texts = list(env.instructions()) if hasattr(env, "instructions") else []
     progress = np.asarray(env.task_progress(), dtype=np.float64) if hasattr(env, "task_progress") else None
     wall = {**{key: round(value, 3) for key, value in clock.items()}, "envs": count, "shard": ids[0]}
+    # A scene whose simulation broke down failed for no fault of the policy; the result has to show it.
+    invalid = np.asarray(env.task_invalid(), dtype=bool) if hasattr(env, "task_invalid") else np.zeros(count, dtype=bool)
     records = []
     for index, job in enumerate(shard.jobs):
         done = bool(success[index])
@@ -167,6 +169,7 @@ def run_shard(
                 "instruction": texts[index] if index < len(texts) else "",
                 "success": done,
                 "failed": bool(failed[index]),
+                "invalid_physics": bool(invalid[index]),
                 "steps": taken,
                 "timeout": not bool(frozen[index]),
                 "control_dt_s": control_dt_s,

@@ -1007,3 +1007,20 @@ def test_lockstep_records_where_wall_time_went():
     assert len({json.dumps(row["wall"], sort_keys=True) for row in rows}) == 1
     assert set(rows[0]["wall"]) >= {"reset_s", "obs_s", "brain_wait_s", "step_s", "envs", "shard"}
     assert "over 1 shard runs" in wall_summary(rows)
+
+
+def test_a_scene_that_broke_down_is_named_in_every_report(tmp_path: Path):
+    from isaac_eval.benchmark.aggregate import score_records, write_outputs
+
+    base = {"task_id": "a", "scene_id": "0", "variant": "nominal", "seed": 1, "steps": 10, "timeout": False}
+    records = [
+        {**base, "job_id": "1", "success": True, "failed": False, "completion_time_s": 1.0},
+        {**base, "job_id": "2", "success": False, "failed": True, "invalid_physics": True},
+    ]
+    score, metrics, report = score_records(records, "manipulation.multitask", "v1", 500, max_episode_time_s=20.0)
+    write_outputs(tmp_path, score, metrics, report=report, metadata={})
+    assert "Simulation Broke Down: 1" in (tmp_path / "summary.txt").read_text(encoding="utf-8")
+    rows = json.loads((tmp_path / "results.json").read_text(encoding="utf-8"))["report"]["episodes"]
+    assert [row["invalid_physics"] for row in rows] == [False, True]
+    result = json.loads((tmp_path / "evaluation_result.json").read_text(encoding="utf-8"))
+    assert result["metadata"]["invalid_episodes"] == 1

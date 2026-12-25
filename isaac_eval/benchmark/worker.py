@@ -103,7 +103,7 @@ class _Run:
                 raise RuntimeError(f"{payload['cfg_entry']} cannot build a stage with different objects per env")
             # The stage is built for these jobs, env by env.
             extra["scenes"] = [(job["task_id"], job["scene_id"]) for job in first["jobs"]]
-        return cfg_cls(
+        cfg = cfg_cls(
             task_id=first["task_id"],
             scene=first["scene_id"],
             variant=first["variant"],
@@ -113,6 +113,9 @@ class _Run:
             num_envs=_num_envs(shards),
             **extra,
         )
+        from isaac_eval.utils.determinism import repeatable_physics
+
+        return repeatable_physics(cfg)
 
     def group(self, group: dict, cfg) -> list[str]:
         """Run the episodes of one group and return a JSON line for each."""

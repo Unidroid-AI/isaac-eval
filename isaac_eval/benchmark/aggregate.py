@@ -50,6 +50,7 @@ def score_records(
     )
     report = scorer.to_dict()
     report["episodes"] = _merge_episodes(ordered, report.get("episodes", []))
+    report["invalid_episodes"] = sum(row["invalid_physics"] for row in report["episodes"])
     if tags_by_job:
         for row in report["episodes"]:
             tags = tags_by_job.get(row.get("job_id"))
@@ -93,6 +94,7 @@ def write_outputs(
             **metadata,
             "total_episodes": metrics.total_episodes,
             "success_rate": metrics.success_rate,
+            "invalid_episodes": report.get("invalid_episodes", 0),
             "formula": report.get("formula"),
             "time_budget_s": report.get("time_budget_s"),
             "weights": report.get("weights"),
@@ -144,6 +146,7 @@ def _merge_episodes(records: list[dict[str, Any]], rows: list[dict[str, Any]]) -
                 "instruction": record.get("instruction"),
                 "success": row.get("success", record.get("success")),
                 "failed": record.get("failed"),
+                "invalid_physics": bool(record.get("invalid_physics", False)),
                 "timeout": record.get("timeout"),
                 "steps": row.get("steps", record.get("steps")),
                 "elapsed_s": record.get("elapsed_s"),
@@ -187,6 +190,8 @@ def _summary(
         f"  Mean Steps: {metrics.mean_steps:.2f}",
         f"  Std Steps: {metrics.std_steps:.2f}",
     ]
+    if report.get("invalid_episodes"):
+        lines.append(f"  Simulation Broke Down: {report['invalid_episodes']} (counted as failed; not the policy's fault)")
     if metrics.mean_completion_time is not None:
         lines.append(f"  Mean Completion Time: {metrics.mean_completion_time:.2f} s")
         if metrics.std_completion_time is not None:

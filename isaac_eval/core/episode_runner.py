@@ -57,6 +57,14 @@ def _reset_finished_policy_state(policy: Any | None, terminated: Any, truncated:
         _reset_policy_state(policy)
 
 
+def _flags(env: gym.Env, name: str, count: int) -> list[bool] | None:
+    """A per-env flag that a task may offer, as a property or a method, or ``None`` when it does not."""
+    value = getattr(env, name, None)
+    if callable(value):
+        value = value()
+    return None if value is None else [bool(item) for item in value][:count]
+
+
 class EpisodeRunner:
     """Runs evaluation episodes on single or vectorized environments."""
     
@@ -319,8 +327,14 @@ class EpisodeRunner:
                         loco_buffers.get(0, {}), step_dt=step_dt, raw_collector=raw_collector,
                     )
                 ]
-            for metrics in results:
+            task_ids = self._task_ids(env, len(results))
+            invalid = _flags(env, "task_invalid", len(results))
+            for index, metrics in enumerate(results):
                 metrics.extra["max_episode_steps"] = max_steps
+                if task_ids is not None:
+                    metrics.extra["task_id"] = task_ids[index]
+                if invalid is not None and invalid[index]:
+                    metrics.extra["invalid_physics"] = True
             return results if is_vectorized else results[0]
             
         except Exception as e:
@@ -334,6 +348,17 @@ class EpisodeRunner:
                 },
             ) from e
     
+    @staticmethod
+    def _task_ids(env: gym.Env, count: int) -> list[str] | None:
+        """The task of the episode each env just finished, from a multitask env that has ``episode_task_ids()``."""
+        reader = getattr(env, "episode_task_ids", None)
+        if not callable(reader):
+            return None
+        names = [str(name) for name in reader()]
+        if len(names) != count:
+            raise ValueError(f"episode_task_ids() returned {len(names)} names for {count} envs")
+        return names
+
     def _detect_num_envs(self, env: gym.Env, obs: Any) -> int:
         """Detect number of environments (for vectorized envs).
         
