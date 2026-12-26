@@ -218,7 +218,10 @@ def run_queue(
                 return
             with lock:
                 records.extend(found)
-                if error is None or not missing:
+                if error is None:
+                    continue
+                if not missing:
+                    print(f"[WARN] {error}. All its episodes were finished, so nothing runs again.", flush=True)
                     continue
                 if attempt < retries:
                     print(f"[WARN] {error}. Running {len(missing)} unfinished group(s) again.", flush=True)

@@ -41,10 +41,7 @@ def main() -> None:
     try:
         with simulator(lambda: run.cfg(groups[0]), vars(args_cli), cameras=bool(payload.get("enable_cameras"))) as cfg:
             for index, group in enumerate(groups):
-                lines = run.group(group, cfg if index == 0 else run.cfg(group))
-                # The next scene rebuild is what Kit crashes on. Keep this scene first.
-                with output.open("a", encoding="utf-8") as handle:
-                    handle.write("\n".join(lines) + "\n")
+                run.group(group, cfg if index == 0 else run.cfg(group), output)
             # Before the simulator closes: that can end the process.
             run.close()
     finally:
@@ -117,8 +114,8 @@ class _Run:
 
         return repeatable_physics(cfg)
 
-    def group(self, group: dict, cfg) -> list[str]:
-        """Run the episodes of one group and return a JSON line for each."""
+    def group(self, group: dict, cfg, output: Path) -> None:
+        """Run the episodes of one group and append a JSON line for each to ``output``."""
         import gymnasium as gym
 
         from isaac_eval.benchmark.lockstep import run_shard
@@ -153,9 +150,12 @@ class _Run:
                     max_steps=int(payload["max_steps"]),
                 )
                 lines.extend(json.dumps({**record, "stack": stack}) for record in records)
+            # Before the env closes: freeing GPU objects can crash, and so can the next scene. Neither may cost
+            # finished episodes.
+            with output.open("a", encoding="utf-8") as handle:
+                handle.write("\n".join(lines) + "\n")
         finally:
             env.close()
-        return lines
 
 
 def _num_envs(shards: list[dict]) -> int:

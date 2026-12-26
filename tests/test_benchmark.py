@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 SOURCE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SOURCE / "brain-comm"))
@@ -988,6 +989,53 @@ def test_queue_raises_when_a_unit_keeps_crashing():
 
     with pytest.raises(UnitFailed):
         run_queue([WorkerSlot("0", 0)], [_groups(2)], run_unit, retries=1)
+
+
+def test_queue_keeps_a_unit_that_crashed_after_its_last_episode(capsys):
+    from isaac_eval.benchmark.scheduler import UnitFailed, WorkerSlot, run_queue
+
+    calls = []
+
+    def run_unit(slot, groups_in, attempt):
+        calls.append(attempt)
+        raise UnitFailed("exit 1", [_record(job_id) for job_id in _job_ids_of([groups_in])])
+
+    assert len(run_queue([WorkerSlot("0", 0)], [_groups(2)], run_unit, retries=1)) == len(_job_ids_of([_groups(2)]))
+    assert calls == [0]
+    assert "nothing runs again" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("crash", ["close", "episode"])
+def test_a_group_is_saved_before_its_env_closes(tmp_path: Path, monkeypatch, crash: str):
+    """Freeing the simulator can crash. That must not cost finished episodes, and a crash in one must not save any."""
+    from types import SimpleNamespace
+
+    from isaac_eval.benchmark import lockstep, worker
+    from isaac_eval.benchmark.orchestrate import _shard_payload
+    from isaac_eval.utils import determinism, stack
+
+    output = tmp_path / "gpu0-000.jsonl"
+    shard = make_shards(expand(manifest_from_dict(MANIFEST)), 2)[0]
+
+    def close():
+        saved = output.read_text().splitlines() if output.is_file() else []
+        assert len(saved) == (len(shard.jobs) if crash == "close" else 0)
+        raise RuntimeError("close failed")
+
+    def episodes(env, runtime, shard, **kwargs):
+        if crash == "episode":
+            raise ValueError("episode failed")
+        return [_record(job.job_id) for job in shard.jobs]
+
+    env = SimpleNamespace(close=close)
+    env.unwrapped = env
+    monkeypatch.setitem(sys.modules, "gymnasium", SimpleNamespace(make=lambda name, cfg: env))
+    monkeypatch.setattr(lockstep, "run_shard", episodes)
+    monkeypatch.setattr(determinism, "apply_determinism", lambda seed: None)
+    monkeypatch.setattr(stack, "describe_stack", lambda cfg: {})
+    run = worker._Run({"task_name": "t", "runtime": "brain", "open_loop_horizon": 1, "max_steps": 1})
+    with pytest.raises(RuntimeError, match="close failed"):
+        run.group({"shards": [_shard_payload(shard)]}, None, output)
 
 
 def test_partial_worker_output_is_kept_and_a_torn_line_is_dropped(tmp_path: Path):
