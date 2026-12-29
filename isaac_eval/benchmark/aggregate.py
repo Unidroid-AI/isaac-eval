@@ -50,6 +50,7 @@ def score_records(
     )
     report = scorer.to_dict()
     report["episodes"] = _merge_episodes(ordered, report.get("episodes", []))
+    report["invalid_episodes"] = sum(row["invalid_physics"] for row in report["episodes"])
     if tags_by_job:
         for row in report["episodes"]:
             tags = tags_by_job.get(row.get("job_id"))
@@ -93,6 +94,8 @@ def write_outputs(
             **metadata,
             "total_episodes": metrics.total_episodes,
             "success_rate": metrics.success_rate,
+            # Not in summary.txt, which every miner can read.
+            "invalid_episodes": report.get("invalid_episodes", 0),
             "formula": report.get("formula"),
             "time_budget_s": report.get("time_budget_s"),
             "weights": report.get("weights"),
@@ -144,6 +147,7 @@ def _merge_episodes(records: list[dict[str, Any]], rows: list[dict[str, Any]]) -
                 "instruction": record.get("instruction"),
                 "success": row.get("success", record.get("success")),
                 "failed": record.get("failed"),
+                "invalid_physics": bool(record.get("invalid_physics", False)),
                 "timeout": record.get("timeout"),
                 "steps": row.get("steps", record.get("steps")),
                 "elapsed_s": record.get("elapsed_s"),

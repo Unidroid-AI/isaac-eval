@@ -18,8 +18,8 @@ from isaac_eval.benchmark.expand import EpisodeJob, Shard
 
 
 def main() -> None:
-    """Start Isaac Sim once and run every group assigned to this GPU."""
-    from isaaclab.app import AppLauncher
+    """Start the simulator once and run every group assigned to this GPU."""
+    from isaac_eval.utils.launch import add_launcher_args, simulator
 
     pre = argparse.ArgumentParser(add_help=False)
     pre.add_argument("--group", required=True)
@@ -32,99 +32,134 @@ def main() -> None:
     parser.add_argument("--worker", action="store_true")
     parser.add_argument("--group", required=True)
     parser.add_argument("--output", required=True)
-    AppLauncher.add_app_launcher_args(parser)
+    add_launcher_args(parser)
     args_cli = parser.parse_args()
-    # Lab 3 dropped the --enable_cameras flag. The launcher still reads the attribute.
-    if payload.get("enable_cameras"):
-        args_cli.enable_cameras = True
-
-    app_launcher = AppLauncher(args_cli)
-    simulation_app = app_launcher.app
-
-    import gymnasium as gym
-
-    from isaac_eval.benchmark.lockstep import run_shard
-    from isaac_eval.utils.determinism import apply_determinism
-
-    module_name, class_name = payload["cfg_entry"].split(":")
-    cfg_cls = getattr(importlib.import_module(module_name), class_name)
-    if payload.get("task_module"):
-        importlib.import_module(payload["task_module"])
-    groups = payload.get("groups") or [{"shards": payload["shards"]}]
-    client = None
-    runtime = None
-    observation: dict | None = None
     output = Path(args_cli.output)
     output.write_text("", encoding="utf-8")
+    groups = payload.get("groups") or [{"shards": payload["shards"]}]
+    run = _Run(payload)
     try:
+        with simulator(lambda: run.cfg(groups[0]), vars(args_cli), cameras=bool(payload.get("enable_cameras"))) as cfg:
+            for index, group in enumerate(groups):
+                run.group(group, cfg if index == 0 else run.cfg(group), output)
+            # Before the simulator closes: that can end the process.
+            run.close()
+    finally:
+        run.close()
+
+
+class _Run:
+    """The task, the policy and the brain connection of one worker."""
+
+    def __init__(self, payload: dict):
+        self.payload = payload
+        self.cfg_cls = None
+        self.client = None
+        self.runtime = None
+        self.observation: dict | None = None
+
+    def close(self) -> None:
+        if self.client is not None:
+            self.client.close()
+            self.client = None
+
+    def _start(self) -> None:
+        """Import the task and connect to the brain, whose camera request is part of the config."""
+        payload = self.payload
+        module_name, class_name = payload["cfg_entry"].split(":")
+        cfg_cls = getattr(importlib.import_module(module_name), class_name)
+        if payload.get("task_module"):
+            importlib.import_module(payload["task_module"])
         if payload.get("runtime") == "brain":
             from isaac_eval.runtime.brain import BrainRuntime
             from brain_comm.client import BrainClient
 
             # Connect before the first scene so a brain that is still loading is waited for here.
-            client = BrainClient(
+            self.client = BrainClient(
                 payload["socket"],
                 timeout_s=float(payload["step_timeout_s"]),
                 connect_wait_s=float(payload.get("connect_wait_s", 0.0)),
             )
-            observation = observation_request(client.connect().get("observation"))
-            runtime = BrainRuntime(client)
-        for group in groups:
-            shards = group["shards"]
-            first = shards[0]
-            num_envs = max(len(shard["jobs"]) for shard in shards)
-            task_id = first["task_id"]
-            scene_id = first["scene_id"]
-            print(f"[INFO] scene {task_id} / {scene_id} ({num_envs} envs)", flush=True)
-            extra = {"observation": observation} if observation is not None and _accepts(cfg_cls, "observation") else {}
-            if payload.get("bundle_path") and _accepts(cfg_cls, "bundle_path"):
-                extra["bundle_path"] = payload["bundle_path"]
-            if first.get("mixed"):
-                if not _accepts(cfg_cls, "scenes"):
-                    raise RuntimeError(f"{payload['cfg_entry']} cannot build a stage with different objects per env")
-                # The stage is built for these jobs, env by env.
-                extra["scenes"] = [(job["task_id"], job["scene_id"]) for job in first["jobs"]]
-            cfg = cfg_cls(
-                task_id=first["task_id"],
-                scene=first["scene_id"],
-                variant=first["variant"],
-                composer=first["composer"],
-                pose_jitter_m=first["pose_jitter_m"],
-                env_id=payload.get("benchmark_env_id"),
-                num_envs=num_envs,
-                **extra,
-            )
-            env = gym.make(payload["task_name"], cfg=cfg)
-            unwrapped = env.unwrapped
-            if payload.get("runtime") != "brain":
-                from isaac_eval.runtime.in_process import InProcessRuntime
-                from isaac_eval.utils.policy_loader import load_policy_from_checkpoint
+            self.observation = observation_request(self.client.connect().get("observation"))
+            self.runtime = BrainRuntime(self.client)
+        self.cfg_cls = cfg_cls
 
-                policy = load_policy_from_checkpoint(payload["policy_path"], payload["task_name"], env)
-                runtime = InProcessRuntime(policy)
-            group_lines: list[str] = []
-            try:
-                for shard_payload in shards:
-                    apply_determinism(int(shard_payload["jobs"][0]["seed"]))
-                    shard = _shard(shard_payload)
-                    _prepare_jobs(unwrapped, shard)
-                    records = run_shard(
-                        unwrapped,
-                        runtime,
-                        shard,
-                        open_loop_horizon=int(payload["open_loop_horizon"]),
-                        max_steps=int(payload["max_steps"]),
-                    )
-                    group_lines.extend(json.dumps(record) for record in records)
-            finally:
-                env.close()
-            # The next scene rebuild is what Kit crashes on. Keep this scene first.
+    def cfg(self, group: dict):
+        """Config of the environment that runs ``group``."""
+        if self.cfg_cls is None:
+            self._start()
+        payload, cfg_cls, shards = self.payload, self.cfg_cls, group["shards"]
+        first = shards[0]
+        extra = {}
+        if self.observation is not None and _accepts(cfg_cls, "observation"):
+            extra["observation"] = self.observation
+        if payload.get("bundle_path") and _accepts(cfg_cls, "bundle_path"):
+            extra["bundle_path"] = payload["bundle_path"]
+        if first.get("mixed"):
+            if not _accepts(cfg_cls, "scenes"):
+                raise RuntimeError(f"{payload['cfg_entry']} cannot build a stage with different objects per env")
+            # The stage is built for these jobs, env by env.
+            extra["scenes"] = [(job["task_id"], job["scene_id"]) for job in first["jobs"]]
+        cfg = cfg_cls(
+            task_id=first["task_id"],
+            scene=first["scene_id"],
+            variant=first["variant"],
+            composer=first["composer"],
+            pose_jitter_m=first["pose_jitter_m"],
+            env_id=payload.get("benchmark_env_id"),
+            num_envs=_num_envs(shards),
+            **extra,
+        )
+        from isaac_eval.utils.determinism import repeatable_physics
+
+        return repeatable_physics(cfg)
+
+    def group(self, group: dict, cfg, output: Path) -> None:
+        """Run the episodes of one group and append a JSON line for each to ``output``."""
+        import gymnasium as gym
+
+        from isaac_eval.benchmark.lockstep import run_shard
+        from isaac_eval.utils.determinism import apply_determinism
+        from isaac_eval.utils.stack import describe_stack
+
+        payload, shards = self.payload, group["shards"]
+        print(
+            f"[INFO] scene {shards[0]['task_id']} / {shards[0]['scene_id']} ({_num_envs(shards)} envs)",
+            flush=True,
+        )
+        env = gym.make(payload["task_name"], cfg=cfg)
+        unwrapped = env.unwrapped
+        runtime = self.runtime
+        if payload.get("runtime") != "brain":
+            from isaac_eval.runtime.in_process import InProcessRuntime
+            from isaac_eval.utils.policy_loader import load_policy_from_checkpoint
+
+            runtime = InProcessRuntime(load_policy_from_checkpoint(payload["policy_path"], payload["task_name"], env))
+        stack = describe_stack(cfg)
+        lines: list[str] = []
+        try:
+            for shard_payload in shards:
+                apply_determinism(int(shard_payload["jobs"][0]["seed"]))
+                shard = _shard(shard_payload)
+                _prepare_jobs(unwrapped, shard)
+                records = run_shard(
+                    unwrapped,
+                    runtime,
+                    shard,
+                    open_loop_horizon=int(payload["open_loop_horizon"]),
+                    max_steps=int(payload["max_steps"]),
+                )
+                lines.extend(json.dumps({**record, "stack": stack}) for record in records)
+            # Before the env closes: freeing GPU objects can crash, and so can the next scene. Neither may cost
+            # finished episodes.
             with output.open("a", encoding="utf-8") as handle:
-                handle.write("\n".join(group_lines) + "\n")
-    finally:
-        if client is not None:
-            client.close()
-    simulation_app.close()
+                handle.write("\n".join(lines) + "\n")
+        finally:
+            env.close()
+
+
+def _num_envs(shards: list[dict]) -> int:
+    return max(len(shard["jobs"]) for shard in shards)
 
 
 MAX_CAMERAS = 16

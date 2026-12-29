@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 SOURCE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SOURCE / "brain-comm"))
@@ -990,6 +991,53 @@ def test_queue_raises_when_a_unit_keeps_crashing():
         run_queue([WorkerSlot("0", 0)], [_groups(2)], run_unit, retries=1)
 
 
+def test_queue_keeps_a_unit_that_crashed_after_its_last_episode(capsys):
+    from isaac_eval.benchmark.scheduler import UnitFailed, WorkerSlot, run_queue
+
+    calls = []
+
+    def run_unit(slot, groups_in, attempt):
+        calls.append(attempt)
+        raise UnitFailed("exit 1", [_record(job_id) for job_id in _job_ids_of([groups_in])])
+
+    assert len(run_queue([WorkerSlot("0", 0)], [_groups(2)], run_unit, retries=1)) == len(_job_ids_of([_groups(2)]))
+    assert calls == [0]
+    assert "nothing runs again" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("crash", ["close", "episode"])
+def test_a_group_is_saved_before_its_env_closes(tmp_path: Path, monkeypatch, crash: str):
+    """Freeing the simulator can crash. That must not cost finished episodes, and a crash in one must not save any."""
+    from types import SimpleNamespace
+
+    from isaac_eval.benchmark import lockstep, worker
+    from isaac_eval.benchmark.orchestrate import _shard_payload
+    from isaac_eval.utils import determinism, stack
+
+    output = tmp_path / "gpu0-000.jsonl"
+    shard = make_shards(expand(manifest_from_dict(MANIFEST)), 2)[0]
+
+    def close():
+        saved = output.read_text().splitlines() if output.is_file() else []
+        assert len(saved) == (len(shard.jobs) if crash == "close" else 0)
+        raise RuntimeError("close failed")
+
+    def episodes(env, runtime, shard, **kwargs):
+        if crash == "episode":
+            raise ValueError("episode failed")
+        return [_record(job.job_id) for job in shard.jobs]
+
+    env = SimpleNamespace(close=close)
+    env.unwrapped = env
+    monkeypatch.setitem(sys.modules, "gymnasium", SimpleNamespace(make=lambda name, cfg: env))
+    monkeypatch.setattr(lockstep, "run_shard", episodes)
+    monkeypatch.setattr(determinism, "apply_determinism", lambda seed: None)
+    monkeypatch.setattr(stack, "describe_stack", lambda cfg: {})
+    run = worker._Run({"task_name": "t", "runtime": "brain", "open_loop_horizon": 1, "max_steps": 1})
+    with pytest.raises(RuntimeError, match="close failed"):
+        run.group({"shards": [_shard_payload(shard)]}, None, output)
+
+
 def test_partial_worker_output_is_kept_and_a_torn_line_is_dropped(tmp_path: Path):
     from isaac_eval.benchmark.orchestrate import _read_records
 
@@ -1007,3 +1055,27 @@ def test_lockstep_records_where_wall_time_went():
     assert len({json.dumps(row["wall"], sort_keys=True) for row in rows}) == 1
     assert set(rows[0]["wall"]) >= {"reset_s", "obs_s", "brain_wait_s", "step_s", "envs", "shard"}
     assert "over 1 shard runs" in wall_summary(rows)
+
+
+def test_a_scene_that_broke_down_is_named_for_admins_but_not_in_the_public_summary(tmp_path: Path):
+    from isaac_eval.benchmark.aggregate import score_records, write_outputs
+
+    base = {"task_id": "a", "scene_id": "0", "variant": "nominal", "seed": 1, "steps": 10, "timeout": False}
+
+    def write(folder: Path, **flag) -> str:
+        records = [
+            {**base, "job_id": "1", "success": True, "failed": False, "completion_time_s": 1.0},
+            {**base, "job_id": "2", "success": False, "failed": True, **flag},
+        ]
+        score, metrics, report = score_records(records, "manipulation.multitask", "v1", 500, max_episode_time_s=20.0)
+        write_outputs(folder, score, metrics, report=report, metadata={"stack": [{"gpu": "some gpu"}]})
+        return (folder / "summary.txt").read_text(encoding="utf-8")
+
+    summary = write(tmp_path / "broken", invalid_physics=True)
+    assert summary == write(tmp_path / "plain"), "every miner can read summary.txt"
+    assert "some gpu" not in summary
+    rows = json.loads((tmp_path / "broken" / "results.json").read_text(encoding="utf-8"))["report"]["episodes"]
+    assert [row["invalid_physics"] for row in rows] == [False, True]
+    result = json.loads((tmp_path / "broken" / "evaluation_result.json").read_text(encoding="utf-8"))
+    assert result["metadata"]["invalid_episodes"] == 1
+    assert result["summary"] + "\n" == summary

@@ -5,6 +5,7 @@
 
 """A checkpoint run leaves the simulator and the task package to a spawned worker."""
 
+import importlib.util
 import json
 import os
 import sys
@@ -60,6 +61,9 @@ def test_default_policy_is_found_without_importing_the_task(config, tmp_path):
     assert config.policy_path == str(tmp_path / "task-demo" / "best_policy" / "best_policy.pt")
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("isaaclab_isaacsim") is not None, reason="Isaac Lab 3.1 imports the task before it starts"
+)
 def test_worker_starts_the_simulator_in_a_fresh_process(config, tmp_path):
     import torch  # noqa: F401  # loaded here, so a forked worker would have it too
 

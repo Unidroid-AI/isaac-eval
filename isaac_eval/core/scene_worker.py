@@ -6,7 +6,7 @@
 """Process that evaluates one env-scene combination of a checkpoint run.
 
 The process is spawned, never forked: a process forked after Isaac Sim started cannot use the GPU. It starts its own
-Isaac Sim, and the parent runs without one. Nothing here may import torch or Isaac Lab before the simulator is up.
+simulator, and the parent runs without one. Nothing here may import torch or Isaac Lab before the simulator is up.
 """
 
 from __future__ import annotations
@@ -53,20 +53,27 @@ def run_env_scene(
 
 
 def _evaluate(config_dict, env_scene_combo, checkpoint_path, output_path, start_time, launcher_args) -> None:
-    from isaaclab.app import AppLauncher
+    from ..utils.launch import simulator
+    from ..utils.stack import describe_stack
 
     args = dict(launcher_args) if launcher_args is not None else {"headless": True}
-    # Lab 3 dropped the --enable_cameras flag. The launcher still reads the attribute.
-    if config_dict.get("enable_cameras"):
-        args["enable_cameras"] = True
-    # Keep the reference: the simulator lives as long as the launcher.
-    app_launcher = AppLauncher(args)  # noqa: F841
+    evaluator = None
 
-    from ..domain.config import EvalConfig
-    from .evaluator import IsaacLabEvaluator
+    def make_cfg():
+        nonlocal evaluator
+        from ..domain.config import EvalConfig
+        from .evaluator import IsaacLabEvaluator
 
-    config = EvalConfig(**{**config_dict, "env_scenes": [env_scene_combo]})
-    evaluator = IsaacLabEvaluator(config, checkpoint_path=checkpoint_path, subprocess_mode=True)
+        config = EvalConfig(**{**config_dict, "env_scenes": [env_scene_combo]})
+        evaluator = IsaacLabEvaluator(config, checkpoint_path=checkpoint_path, subprocess_mode=True)
+        return evaluator.env_manager.prepare_env_cfg(env_scene_combo["env_id"], env_scene_combo["scene"])
+
+    with simulator(make_cfg, args, cameras=bool(config_dict.get("enable_cameras"))) as cfg:
+        evaluator.stacks = [describe_stack(cfg)]
+        _campaign(evaluator, output_path, start_time)
+
+
+def _campaign(evaluator, output_path, start_time) -> None:
     evaluator.start_time = start_time
     # The evaluator persists results before env.close(), so that a native crash inside close()
     # (e.g. IsaacLab reward_manager destructor stack overflow) does not discard the episode data.
