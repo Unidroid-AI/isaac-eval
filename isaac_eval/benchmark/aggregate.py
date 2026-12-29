@@ -94,6 +94,7 @@ def write_outputs(
             **metadata,
             "total_episodes": metrics.total_episodes,
             "success_rate": metrics.success_rate,
+            # Not in summary.txt, which every miner can read.
             "invalid_episodes": report.get("invalid_episodes", 0),
             "formula": report.get("formula"),
             "time_budget_s": report.get("time_budget_s"),
@@ -190,8 +191,6 @@ def _summary(
         f"  Mean Steps: {metrics.mean_steps:.2f}",
         f"  Std Steps: {metrics.std_steps:.2f}",
     ]
-    if report.get("invalid_episodes"):
-        lines.append(f"  Simulation Broke Down: {report['invalid_episodes']} (counted as failed; not the policy's fault)")
     if metrics.mean_completion_time is not None:
         lines.append(f"  Mean Completion Time: {metrics.mean_completion_time:.2f} s")
         if metrics.std_completion_time is not None:
